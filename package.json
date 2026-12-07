@@ -1,0 +1,23 @@
+{
+  "name": "toeic-reading-mini",
+  "version": "1.0.0",
+  "description": "托业阅读学习网站 - uni-app 双端版（微信小程序 + H5）",
+  "scripts": {
+    "dev:h5": "uni",
+    "build:h5": "uni build",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-components": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-h5": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-mp-weixin": "3.0.0-alpha-5030820261124002",
+    "vue": "3.5.13"
+  },
+  "devDependencies": {
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030820261124002",
+    "vite": "5.2.8"
+  }
+}

@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildPractice, buildPaper, buildRandomPaper, getQuestionById, getPassageById } from '../src/common/exam.js';
+
+test('buildPractice 返回该 Part 全部题且按题号排序', () => {
+  const p5 = buildPractice(5);
+  assert.equal(p5.length, 32);
+  assert.equal(p5[0].id, 'P5-001');
+  assert.ok(p5.every(q => q.part === 5));
+});
+
+test('buildPaper 按仿真卷结构返回 100 题与短文', () => {
+  const paper = buildPaper('EX-2022');
+  assert.equal(paper.label, '2022 仿真卷');
+  assert.equal(paper.questions.length, 100);
+  assert.equal(paper.questions.filter(q => q.part === 5).length, 30);
+  assert.equal(paper.questions.filter(q => q.part === 6).length, 16);
+  assert.equal(paper.questions.filter(q => q.part === 7).length, 54);
+  assert.ok(paper.passages.length > 0, '含阅读短文');
+  assert.ok(paper.questions.every(q => q.question && q.options.length === 4));
+});
+
+test('buildPaper 对不存在的卷返回 null', () => {
+  assert.equal(buildPaper('NOPE'), null);
+});
+
+test('buildRandomPaper 按 30/16/54 配额，seed 固定可复现', () => {
+  const a = buildRandomPaper(42);
+  const b = buildRandomPaper(42);
+  const c = buildRandomPaper(99);
+  assert.equal(a.questions.length, 100);
+  assert.equal(a.questions.filter(q => q.part === 5).length, 30);
+  assert.deepEqual(a.questions.map(q => q.id), b.questions.map(q => q.id), '同 seed 结果一致');
+  assert.notDeepEqual(a.questions.map(q => q.id), c.questions.map(q => q.id), '不同 seed 结果不同');
+});
+
+test('getQuestionById / getPassageById 可查到实体', () => {
+  assert.equal(getQuestionById('P5-001').id, 'P5-001');
+  assert.equal(getQuestionById('X'), null);
+  assert.equal(getPassageById('PS7-01').id, 'PS7-01');
+});
