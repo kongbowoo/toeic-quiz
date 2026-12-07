@@ -1,15 +1,16 @@
-// 存储适配层：用 uni.setStorageSync 持久化（小程序 + H5 双端通用）。
-// 注入式 store 便于 Node 测试；运行时默认使用全局 uni 对象。
+// 存储适配层：小程序 + H5 双端通用。
+// 关键：H5 端必须保留 uni.xxx 字面调用，uni-app 编译器才能注入对应 API 实现。
+// 因此默认路径直接调用 uni.setStorageSync；注入 api 仅用于 Node 测试。
+
 const KEYS = {
   records: 'toeic.records',
   wrong: 'toeic.wrong',
   history: 'toeic.history',
 };
 
-function readJSON(api, key, fallback) {
+function parse(raw, fallback) {
+  if (raw === '' || raw === null || raw === undefined) return fallback;
   try {
-    const raw = api.getStorageSync(key);
-    if (raw === '' || raw === null || raw === undefined) return fallback;
     const val = typeof raw === 'string' ? JSON.parse(raw) : raw;
     return val ?? fallback;
   } catch {
@@ -17,54 +18,54 @@ function readJSON(api, key, fallback) {
   }
 }
 
-function writeJSON(api, key, value) {
-  try {
-    api.setStorageSync(key, JSON.stringify(value));
-  } catch {
-    // 存储不可用时静默降级，不影响主流程
+export function createStore(injected = null) {
+  // 有注入 api 时走注入路径（Node 测试）；否则走 uni 字面调用（运行时）
+  const useInjected = injected !== null;
+
+  function read(key, fallback) {
+    if (useInjected) return parse(injected.getStorageSync(key), fallback);
+    return parse(uni.getStorageSync(key), fallback);
   }
-}
+  function write(key, value) {
+    const json = JSON.stringify(value);
+    if (useInjected) injected.setStorageSync(key, json);
+    else uni.setStorageSync(key, json);
+  }
+  function remove(key) {
+    if (useInjected) injected.removeStorageSync(key);
+    else uni.removeStorageSync(key);
+  }
 
-export function createStore(api = globalThis.uni) {
   return {
-    _api: api,
-
-    getRecords() {
-      return readJSON(api, KEYS.records, []);
-    },
+    getRecords() { return read(KEYS.records, []); },
     addRecords(records) {
       const all = this.getRecords().concat(records);
-      writeJSON(api, KEYS.records, all);
+      write(KEYS.records, all);
       return all.length;
     },
-
-    getWrongIds() {
-      return readJSON(api, KEYS.wrong, []);
-    },
+    getWrongIds() { return read(KEYS.wrong, []); },
     toggleWrong(id) {
       const ids = this.getWrongIds();
       const idx = ids.indexOf(id);
       if (idx >= 0) ids.splice(idx, 1);
       else ids.push(id);
-      writeJSON(api, KEYS.wrong, ids);
+      write(KEYS.wrong, ids);
       return ids.includes(id);
     },
-
     getExamHistory(paperId) {
-      const all = readJSON(api, KEYS.history, []);
+      const all = read(KEYS.history, []);
       const sorted = all.slice().sort((a, b) => a.ts - b.ts);
       return paperId ? sorted.filter(h => h.paperId === paperId) : sorted;
     },
     addExamResult(result) {
-      const all = readJSON(api, KEYS.history, []);
+      const all = read(KEYS.history, []);
       all.push(result);
-      writeJSON(api, KEYS.history, all);
+      write(KEYS.history, all);
       return all.length;
     },
-
     clearAll() {
       Object.values(KEYS).forEach(k => {
-        try { api.removeStorageSync(k); } catch { /* ignore */ }
+        try { remove(k); } catch { /* ignore */ }
       });
     },
   };
