@@ -14,8 +14,12 @@ const paperTitle = ref('随机模考');
 let timer = null;
 let deadline = 0;
 
-const state = computed(() => engine.value?.state);
-const currentQ = computed(() => engine.value?.currentQuestion());
+// state 用 ref 持有引擎快照；每次操作后整体替换引用，确保 Vue 响应式更新
+const state = ref(null);
+function refreshState() {
+  if (engine.value) state.value = engine.value.snapshot();
+}
+const currentQ = computed(() => state.value?.questions?.[state.value.current]);
 const passage = computed(() => currentQ.value?.passageId ? getPassageById(currentQ.value.passageId) : null);
 const LEVELS = ['A', 'B', 'C', 'D'];
 
@@ -37,6 +41,7 @@ function start() {
     paperId: paperId.value || 'RANDOM',
     title: paperTitle.value,
   });
+  refreshState();
   secondsLeft.value = EXAM_SECONDS;
   deadline = Date.now() + EXAM_SECONDS * 1000;
   stage.value = 'exam';
@@ -45,11 +50,15 @@ function start() {
 
 onLoad((options) => {
   if (options && options.paper) {
-    paperId.value = options.paper;
     const built = buildPaper(options.paper);
     if (built) {
+      paperId.value = options.paper;
       paperTitle.value = built.label;
       start(); // 往年卷直接进入考试
+    } else {
+      // 试卷无效：清空标记，退回随机模考入口，避免点开始卡死
+      paperId.value = '';
+      uni.showToast({ title: '试卷不存在', icon: 'none' });
     }
   }
 });
@@ -62,12 +71,13 @@ function tick() {
 
 function select(i) {
   if (!engine.value) return;
-  engine.value.answer(engine.value.state.current, i);
+  engine.value.answer(state.value.current, i);
+  refreshState();
 }
-function goTo(i) { engine.value?.goTo(i); }
-function prev() { if (engine.value) engine.value.goTo(engine.value.state.current - 1); }
-function next() { if (engine.value) engine.value.goTo(engine.value.state.current + 1); }
-function toggleFlag() { if (engine.value) engine.value.toggleFlag(engine.value.state.current); }
+function goTo(i) { engine.value?.goTo(i); refreshState(); }
+function prev() { if (engine.value) { engine.value.goTo(state.value.current - 1); refreshState(); } }
+function next() { if (engine.value) { engine.value.goTo(state.value.current + 1); refreshState(); } }
+function toggleFlag() { if (engine.value) { engine.value.toggleFlag(state.value.current); refreshState(); } }
 
 function submitExam() {
   if (!engine.value || engine.value.state.submitted) return;
@@ -112,8 +122,8 @@ onUnload(() => clearInterval(timer));
     <!-- 入口 -->
     <view v-if="stage === 'setup'">
       <view class="head">
-        <view class="head-title">随机模考</view>
-        <view class="head-sub">系统随机抽取 100 题，全真模拟考试节奏</view>
+        <view class="head-title">{{ paperId ? paperTitle : '随机模考' }}</view>
+        <view class="head-sub">{{ paperId ? '仿真卷 100 题，全真模拟考试节奏' : '系统随机抽取 100 题，全真模拟考试节奏' }}</view>
       </view>
       <view class="info-grid">
         <view class="info-card blue"><view class="info-num">100</view><view class="info-label">题目数量</view></view>

@@ -27,6 +27,20 @@ export function createExamEngine(questions, { store: injectedStore = null, paper
   return {
     state,
 
+    // 返回全新快照对象，供 Vue ref 整体替换以触发响应式更新
+    snapshot() {
+      return {
+        questions,
+        paperId,
+        title,
+        current: session.current,
+        answers: session.answers.slice(),
+        flags: new Set(session.flags),
+        submitted: session.submitted,
+        result: state.result,
+      };
+    },
+
     goTo(i) { session.goTo(i); sync(); },
     answer(i, choice) { session.answer(i, choice); sync(); },
     toggleFlag(i) { session.toggleFlag(i); sync(); },
