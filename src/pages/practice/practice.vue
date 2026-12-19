@@ -107,7 +107,7 @@ function switchPart(p) {
           v-for="(opt, i) in current.options"
           :key="i"
           class="option"
-          :class="{ selected: !answered && chosen === i, correct: answered && i === current.answer, wrong: answered && i === chosen }"
+          :class="{ selected: !answered && chosen === i, correct: answered && i === current.answer, wrong: answered && i === chosen && i !== current.answer }"
           @tap="select(i)"
         >
           <text class="opt-key">{{ LEVELS[i] }}</text>
@@ -116,7 +116,7 @@ function switchPart(p) {
       </view>
 
       <view class="explain" v-if="answered">
-        <view class="explain-head">{{ isCorrect ? '回答正确' : '回答错误' }} · 正确答案 {{ LEVELS[current.answer] }}</view>
+        <view class="explain-head" :class="isCorrect ? 'right' : 'incorrect'">{{ isCorrect ? '回答正确' : '回答错误' }} · 正确答案 {{ LEVELS[current.answer] }}</view>
         <text class="explain-text">{{ current.explanation }}</text>
         <view class="explain-topic">知识点：{{ current.topic }}</view>
       </view>
@@ -166,7 +166,9 @@ function switchPart(p) {
 .option.wrong { border-color: #dc2626; background: #fee2e2; }
 .option.wrong .opt-key { background: #dc2626; color: #fff; }
 .explain { margin-top: 28rpx; padding: 24rpx; border-radius: 14rpx; background: #fffbeb; border: 2rpx solid #fde68a; }
-.explain-head { font-weight: 700; color: #b45309; font-size: 28rpx; margin-bottom: 10rpx; }
+.explain-head { font-weight: 700; font-size: 28rpx; margin-bottom: 10rpx; }
+.explain-head.right { color: #16a34a; }
+.explain-head.incorrect { color: #dc2626; }
 .explain-text { font-size: 27rpx; line-height: 1.8; }
 .explain-topic { margin-top: 10rpx; font-size: 24rpx; color: #94a3b8; }
 .btn-primary { margin-top: 32rpx; background: #2563eb; color: #fff; font-size: 30rpx; font-weight: 600; border-radius: 14rpx; padding: 20rpx; }
