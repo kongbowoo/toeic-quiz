@@ -25,7 +25,14 @@ npm run dev:h5      # 本地开发预览
 npm run build:h5    # 构建，产物在 dist/build/h5
 ```
 
-把 `dist/build/h5` 目录部署到任意静态托管即可（也可替换之前发布的在线链接）。
+### 已部署到 CloudBase 静态托管
+
+- **访问地址**：https://smooth-lamprey-d2gzjz5dpaacb15f4-1566805843.tcloudbaseapp.com/
+- **环境 ID**：`smooth-lamprey-d2gzjz5dpaacb15f4`（体验版，上海 ap-shanghai）
+- **部署方式**：本地 `npm run build:h5` 后，通过 CloudBase MCP `manageHosting(action=upload, isDir=true)` 上传 `dist/build/h5` 到根路径
+- **控制台**：https://tcb.cloud.tencent.com/dev?envId=smooth-lamprey-d2gzjz5dpaacb15f4#/static-hosting
+
+更新线上版本：重新构建后用同样命令上传即可；CDN 有数分钟缓存，可在 URL 后加随机参数（`?v=时间戳`）强制刷新。
 
 ## 三、日常开发
 
