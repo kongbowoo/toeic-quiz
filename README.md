@@ -27,7 +27,8 @@ npm run build:h5    # 构建，产物在 dist/build/h5
 
 ### 已部署到 CloudBase 静态托管
 
-- **访问地址**：https://smooth-lamprey-d2gzjz5dpaacb15f4-1566805843.tcloudbaseapp.com/
+- **访问地址（短链）**：https://tinyurl.com/2xlj7bu3
+- **完整地址**：https://smooth-lamprey-d2gzjz5dpaacb15f4-1566805843.tcloudbaseapp.com/
 - **环境 ID**：`smooth-lamprey-d2gzjz5dpaacb15f4`（体验版，上海 ap-shanghai）
 - **部署方式**：本地 `npm run build:h5` 后，通过 CloudBase MCP `manageHosting(action=upload, isDir=true)` 上传 `dist/build/h5` 到根路径
 - **控制台**：https://tcb.cloud.tencent.com/dev?envId=smooth-lamprey-d2gzjz5dpaacb15f4#/static-hosting
