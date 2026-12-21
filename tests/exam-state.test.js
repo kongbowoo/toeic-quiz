@@ -65,3 +65,26 @@ test('serialize 输出可持久化的快照', () => {
   assert.equal(snap.answers[0], 1);
   assert.ok(snap.flags.includes(1));
 });
+
+test('从快照恢复题号、答案、标记与交卷状态', () => {
+  const s = createExamSession(qs, {
+    current: 3,
+    answers: [1, null, 3, 0, null],
+    flags: [1, 99, -1],
+    submitted: true,
+  });
+  assert.equal(s.current, 3);
+  assert.deepEqual(s.answers, [1, null, 3, 0, null]);
+  assert.deepEqual([...s.flags], [1]);
+  assert.equal(s.submitted, true);
+  s.answer(0, 2);
+  assert.equal(s.answers[0], 1, '恢复后仍处于交卷锁定状态');
+});
+
+test('损坏快照按初始值处理', () => {
+  const s = createExamSession(qs, { current: 99, answers: ['x'], flags: 'bad', submitted: 'yes' });
+  assert.equal(s.current, 0);
+  assert.deepEqual(s.answers, [null, null, null, null, null]);
+  assert.deepEqual([...s.flags], []);
+  assert.equal(s.submitted, false);
+});

@@ -3,8 +3,8 @@ import { createExamSession } from './exam-state.js';
 import { gradeAnswers } from './scoring.js';
 import { createStore } from './storage.js';
 
-export function createExamEngine(questions, { store: injectedStore = null, paperId = 'RANDOM', title = '限时模考' } = {}) {
-  const session = createExamSession(questions);
+export function createExamEngine(questions, { store: injectedStore = null, paperId = 'RANDOM', title = '限时模考', seed = null, restored = null } = {}) {
+  const session = createExamSession(questions, restored);
   const store = injectedStore || createStore();
   const state = {
     questions,
@@ -14,7 +14,7 @@ export function createExamEngine(questions, { store: injectedStore = null, paper
     answers: session.answers.slice(),
     flags: new Set(),
     submitted: false,
-    result: null,
+    result: restored && restored.result ? restored.result : null,
   };
 
   function sync() {
@@ -22,6 +22,21 @@ export function createExamEngine(questions, { store: injectedStore = null, paper
     state.answers = session.answers.slice();
     state.flags = new Set(session.flags);
     state.submitted = session.submitted;
+  }
+
+  function writeSession(extra = null) {
+    // 保留调用方写入的额外字段（如 deadline），避免每次作答覆盖丢失
+    const prev = store.getSession('exam') || {};
+    store.setSession('exam', {
+      ...prev,
+      paperId,
+      title,
+      seed,
+      questionIds: questions.map(q => q.id),
+      ...session.serialize(),
+      result: state.result,
+      ...(extra || {}),
+    });
   }
 
   return {
@@ -41,13 +56,15 @@ export function createExamEngine(questions, { store: injectedStore = null, paper
       };
     },
 
-    goTo(i) { session.goTo(i); sync(); },
-    answer(i, choice) { session.answer(i, choice); sync(); },
-    toggleFlag(i) { session.toggleFlag(i); sync(); },
+    goTo(i) { session.goTo(i); sync(); writeSession(); },
+    answer(i, choice) { session.answer(i, choice); sync(); writeSession(); },
+    toggleFlag(i) { session.toggleFlag(i); sync(); writeSession(); },
     answeredCount() { return session.answeredCount(); },
     currentQuestion() { return questions[session.current]; },
+    persist(extra = null) { writeSession(extra); },
+    clearSession() { store.clearSession('exam'); },
 
-    submit(durationSec = 0) {
+    submit(durationSec = 0, extra = null) {
       if (session.submitted) return state.result;
       session.submit();
       sync();
@@ -72,6 +89,7 @@ export function createExamEngine(questions, { store: injectedStore = null, paper
         }
       }
       state.result = result;
+      writeSession(extra);
       return result;
     },
   };

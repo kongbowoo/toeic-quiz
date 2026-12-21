@@ -1,11 +1,18 @@
 // 考试会话状态机：管理作答、切题、标记、交卷。纯逻辑，可 Node 测试。
-export function createExamSession(questions) {
+export function createExamSession(questions, initial = null) {
+  const snap = initial && typeof initial === 'object' ? initial : {};
+  const validChoice = v => Number.isInteger(v) && v >= 0 && v <= 3;
   const state = {
     questions,
-    current: 0,
-    answers: questions.map(() => null),
-    flags: new Set(),
-    submitted: false,
+    current: Number.isInteger(snap.current) && snap.current >= 0 && snap.current < questions.length ? snap.current : 0,
+    answers: questions.map((_, i) => {
+      const v = Array.isArray(snap.answers) ? snap.answers[i] : null;
+      return validChoice(v) ? v : null;
+    }),
+    flags: new Set(Array.isArray(snap.flags)
+      ? snap.flags.filter(i => Number.isInteger(i) && i >= 0 && i < questions.length)
+      : []),
+    submitted: snap.submitted === true,
   };
 
   return {

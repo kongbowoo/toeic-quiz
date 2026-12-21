@@ -67,3 +67,50 @@ test('submitted 后不能作答或切题', () => {
   assert.equal(e.state.answers[0], null);
   assert.equal(e.state.current, 0);
 });
+
+test('作答自动持久化，刷新后可恢复答案、题号与标记', () => {
+  const uni = makeUni();
+  const store = createStore(uni);
+  const e = createExamEngine(qs, { store, paperId: 'EX', title: '测试卷', seed: 42 });
+  e.answer(0, 1);
+  e.goTo(2);
+  e.toggleFlag(1);
+  const saved = createStore(uni).getSession('exam');
+  assert.equal(saved.paperId, 'EX');
+  assert.equal(saved.seed, 42);
+  assert.deepEqual(saved.questionIds, qs.map(q => q.id));
+  const restored = createExamEngine(qs, { store: createStore(uni), restored: saved });
+  const snap = restored.snapshot();
+  assert.equal(snap.current, 2);
+  assert.equal(snap.answers[0], 1);
+  assert.ok(snap.flags.has(1));
+  assert.equal(snap.submitted, false);
+});
+
+test('后续作答不会覆盖会话额外字段（deadline）', () => {
+  const uni = makeUni();
+  const store = createStore(uni);
+  const e = createExamEngine(qs, { store });
+  e.persist({ deadline: 123456 });
+  e.answer(0, 1);
+  e.goTo(1);
+  e.toggleFlag(2);
+  assert.equal(store.getSession('exam').deadline, 123456);
+});
+
+test('交卷结果随会话保存，恢复后成绩报告不丢失', () => {
+  const uni = makeUni();
+  const store = createStore(uni);
+  const e = createExamEngine(qs, { store, paperId: 'RANDOM' });
+  e.answer(0, 0);
+  e.answer(1, 0);
+  const result = e.submit(120, { deadline: 123456 });
+  const saved = createStore(uni).getSession('exam');
+  assert.equal(saved.deadline, 123456);
+  assert.ok(saved.result);
+  const restored = createExamEngine(qs, { store: createStore(uni), restored: saved });
+  assert.equal(restored.snapshot().submitted, true);
+  assert.equal(restored.snapshot().result.correct, result.correct);
+  restored.clearSession();
+  assert.equal(createStore(uni).getSession('exam'), null);
+});

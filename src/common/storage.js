@@ -8,6 +8,12 @@ const KEYS = {
   history: 'toeic.history',
 };
 
+// 进行中的答题状态：刷新/重进页面后恢复
+const SESSION_KEYS = {
+  practice: 'toeic.progress.practice',
+  exam: 'toeic.progress.exam',
+};
+
 function parse(raw, fallback) {
   if (raw === '' || raw === null || raw === undefined) return fallback;
   try {
@@ -63,8 +69,20 @@ export function createStore(injected = null) {
       write(KEYS.history, all);
       return all.length;
     },
+    getSession(name) {
+      if (!Object.prototype.hasOwnProperty.call(SESSION_KEYS, name)) return null;
+      return read(SESSION_KEYS[name], null);
+    },
+    setSession(name, data) {
+      if (!Object.prototype.hasOwnProperty.call(SESSION_KEYS, name)) return;
+      write(SESSION_KEYS[name], data);
+    },
+    clearSession(name) {
+      if (!Object.prototype.hasOwnProperty.call(SESSION_KEYS, name)) return;
+      try { remove(SESSION_KEYS[name]); } catch { /* ignore */ }
+    },
     clearAll() {
-      Object.values(KEYS).forEach(k => {
+      Object.values(KEYS).concat(Object.values(SESSION_KEYS)).forEach(k => {
         try { remove(k); } catch { /* ignore */ }
       });
     },

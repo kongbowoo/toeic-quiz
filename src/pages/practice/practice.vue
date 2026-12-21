@@ -5,6 +5,7 @@ import { createStore } from '../../common/storage.js';
 import { buildPractice, getPassageById, getQuestionById } from '../../common/exam.js';
 
 const store = createStore();
+const SESSION = 'practice';
 const part = ref(5);
 const questions = ref([]);
 const index = ref(0);
@@ -15,6 +16,31 @@ const redoMode = ref(false);
 
 const LEVELS = ['A', 'B', 'C', 'D'];
 
+function saveProgress() {
+  if (!questions.value.length) return;
+  store.setSession(SESSION, {
+    mode: redoMode.value ? 'redo' : 'part',
+    part: part.value,
+    questionIds: questions.value.map(q => q.id),
+    index: index.value,
+    chosen: chosen.value,
+    answered: answered.value,
+    correctCount: correctCount.value,
+  });
+}
+
+function restoreProgress() {
+  const s = store.getSession(SESSION);
+  if (!s || !Array.isArray(s.questionIds)) return false;
+  if (s.questionIds.length !== questions.value.length || s.questionIds.some((id, i) => id !== questions.value[i].id)) return false;
+  if ((s.mode === 'redo') !== redoMode.value) return false;
+  index.value = Number.isInteger(s.index) ? Math.max(0, Math.min(s.index, questions.value.length - 1)) : 0;
+  chosen.value = Number.isInteger(s.chosen) ? s.chosen : null;
+  answered.value = s.answered === true;
+  correctCount.value = Number.isInteger(s.correctCount) ? s.correctCount : 0;
+  return true;
+}
+
 onLoad((options) => {
   if (options && options.id) {
     // 错题重做：单题模式
@@ -23,12 +49,17 @@ onLoad((options) => {
       redoMode.value = true;
       part.value = q.part;
       questions.value = [q];
+      if (!restoreProgress()) saveProgress();
       return;
     }
   }
-  const p = options && options.part ? Number(options.part) : 5;
-  part.value = [5, 6, 7].includes(p) ? p : 5;
+  const saved = store.getSession(SESSION);
+  const urlPart = options && options.part ? Number(options.part) : null;
+  // 首页入口不带 part：沿用上次练习的 Part，保证刷新后接着做
+  const preferred = urlPart || (saved && saved.mode === 'part' ? saved.part : 5);
+  part.value = [5, 6, 7].includes(preferred) ? preferred : 5;
   questions.value = buildPractice(part.value);
+  if (!restoreProgress()) saveProgress();
 });
 
 const current = computed(() => questions.value[index.value]);
@@ -38,6 +69,7 @@ const isCorrect = computed(() => chosen.value === current.value?.answer);
 function select(i) {
   if (answered.value) return;
   chosen.value = i;
+  saveProgress();
 }
 function submit() {
   if (answered.value || chosen.value === null) return;
@@ -47,10 +79,12 @@ function submit() {
   else if (!store.getWrongIds().includes(q.id)) store.toggleWrong(q.id);
   store.addRecords([{ questionId: q.id, correct, chosen: chosen.value, ts: Date.now() }]);
   answered.value = true;
+  saveProgress();
 }
 function next() {
   if (index.value + 1 >= questions.value.length) {
     if (redoMode.value) {
+      store.clearSession(SESSION);
       uni.showToast({ title: '重做完成', icon: 'success' });
       setTimeout(() => uni.navigateBack(), 800);
     } else {
@@ -62,7 +96,9 @@ function next() {
         success: (r) => {
           if (r.confirm) {
             index.value = 0; chosen.value = null; answered.value = false; correctCount.value = 0;
+            saveProgress();
           } else {
+            store.clearSession(SESSION);
             uni.switchTab({ url: '/pages/index/index' });
           }
         },
@@ -73,12 +109,22 @@ function next() {
   index.value++;
   chosen.value = null;
   answered.value = false;
+  saveProgress();
 }
 function switchPart(p) {
   part.value = p;
   questions.value = buildPractice(p);
   index.value = 0; chosen.value = null; answered.value = false; correctCount.value = 0;
   redoMode.value = false;
+  saveProgress();
+  // H5 同步 URL，避免刷新时按旧参数重建试卷
+  // #ifdef H5
+  if (typeof window !== 'undefined' && window.history) {
+    const url = new URL(window.location.href);
+    url.hash = `#/pages/practice/practice?part=${p}`;
+    window.history.replaceState(null, '', url.toString());
+  }
+  // #endif
 }
 </script>
 

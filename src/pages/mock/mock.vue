@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { onLoad, onUnload } from '@dcloudio/uni-app';
 import { createExamEngine } from '../../common/exam-engine.js';
+import { createStore } from '../../common/storage.js';
 import { buildRandomPaper, buildPaper, getPassageById } from '../../common/exam.js';
 
 const EXAM_SECONDS = 75 * 60;
@@ -11,6 +12,7 @@ const secondsLeft = ref(EXAM_SECONDS);
 const result = ref(null);
 const paperId = ref('');
 const paperTitle = ref('随机模考');
+const store = createStore();
 let timer = null;
 let deadline = 0;
 
@@ -29,23 +31,84 @@ function fmt(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function clearTimer() {
+  if (timer) { clearInterval(timer); timer = null; }
+}
+
+function idsMatch(questions, ids) {
+  return Array.isArray(ids) && ids.length === questions.length && ids.every((id, i) => id === questions[i].id);
+}
+
+// 刷新/重进页面后恢复同一份试卷的作答状态
+function restore() {
+  const saved = store.getSession('exam');
+  if (!saved || !Array.isArray(saved.questionIds) || saved.questionIds.length === 0) return false;
+  let built;
+  let seed = null;
+  let pid = '';
+  if (paperId.value) {
+    built = buildPaper(paperId.value);
+    if (!built) return false;
+    pid = paperId.value;
+  } else if (saved.paperId && saved.paperId !== 'RANDOM') {
+    built = buildPaper(saved.paperId);
+    if (!built) return false;
+    pid = saved.paperId;
+    paperId.value = pid;
+  } else {
+    // 随机卷依赖 seed 复现同一批题目
+    if (!Number.isInteger(saved.seed)) return false;
+    seed = saved.seed;
+    built = buildRandomPaper(seed);
+    pid = 'RANDOM';
+  }
+  if (!idsMatch(built.questions, saved.questionIds)) return false;
+  engine.value = createExamEngine(built.questions, {
+    store,
+    paperId: pid,
+    title: saved.title || built.label,
+    seed,
+    restored: saved,
+  });
+  paperTitle.value = saved.title || built.label;
+  deadline = Number.isFinite(saved.deadline) ? saved.deadline : Date.now() + EXAM_SECONDS * 1000;
+  enterExam();
+  return true;
+}
+
+function enterExam() {
+  refreshState();
+  secondsLeft.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  clearTimer();
+  if (state.value.submitted) {
+    result.value = state.value.result;
+    stage.value = 'result';
+    return;
+  }
+  stage.value = 'exam';
+  engine.value.persist({ deadline });
+  timer = setInterval(tick, 1000);
+  tick(); // 已超时则立即交卷
+}
+
 function start() {
   let built;
+  let seed = null;
   if (paperId.value) {
     built = buildPaper(paperId.value);
     if (!built) { uni.showToast({ title: '试卷不存在', icon: 'none' }); return; }
   } else {
-    built = buildRandomPaper(Date.now() % 100000);
+    seed = Date.now() % 100000;
+    built = buildRandomPaper(seed);
   }
   engine.value = createExamEngine(built.questions, {
+    store,
     paperId: paperId.value || 'RANDOM',
-    title: paperTitle.value,
+    title: paperId.value ? paperTitle.value : built.label,
+    seed,
   });
-  refreshState();
-  secondsLeft.value = EXAM_SECONDS;
   deadline = Date.now() + EXAM_SECONDS * 1000;
-  stage.value = 'exam';
-  timer = setInterval(tick, 1000);
+  enterExam();
 }
 
 onLoad((options) => {
@@ -54,13 +117,13 @@ onLoad((options) => {
     if (built) {
       paperId.value = options.paper;
       paperTitle.value = built.label;
-      start(); // 往年卷直接进入考试
     } else {
       // 试卷无效：清空标记，退回随机模考入口，避免点开始卡死
       paperId.value = '';
       uni.showToast({ title: '试卷不存在', icon: 'none' });
     }
   }
+  if (!restore() && paperId.value) start(); // 往年卷直接进入考试
 });
 
 function tick() {
@@ -81,9 +144,9 @@ function toggleFlag() { if (engine.value) { engine.value.toggleFlag(state.value.
 
 function submitExam() {
   if (!engine.value || engine.value.state.submitted) return;
-  clearInterval(timer);
+  clearTimer();
   const duration = EXAM_SECONDS - secondsLeft.value;
-  result.value = engine.value.submit(duration);
+  result.value = engine.value.submit(duration, { deadline });
   stage.value = 'result';
 }
 function confirmSubmit() {
@@ -93,28 +156,35 @@ function confirmSubmit() {
     success: (r) => { if (r.confirm) submitExam(); },
   });
 }
+function resetExam() {
+  clearTimer();
+  engine.value?.clearSession();
+  engine.value = null;
+  state.value = null;
+  result.value = null;
+  stage.value = 'setup';
+}
 function leaveExam() {
   if (engine.value && !engine.value.state.submitted) {
     uni.showModal({
       title: '离开考试',
       content: '考试尚未交卷，离开将作废本次作答。确定离开吗？',
-      success: (r) => { if (r.confirm) { clearInterval(timer); stage.value = 'setup'; } },
+      success: (r) => { if (r.confirm) resetExam(); },
     });
   } else {
-    stage.value = 'setup';
+    resetExam();
   }
 }
 function restart() {
   if (paperId.value) {
+    engine.value?.clearSession();
     uni.navigateBack();
     return;
   }
-  stage.value = 'setup';
-  engine.value = null;
-  result.value = null;
+  resetExam();
 }
 
-onUnload(() => clearInterval(timer));
+onUnload(() => clearTimer());
 </script>
 
 <template>

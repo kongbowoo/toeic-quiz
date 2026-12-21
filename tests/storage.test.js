@@ -57,3 +57,24 @@ test('clearAll 清空全部数据', () => {
   assert.deepEqual(s.getWrongIds(), []);
   assert.deepEqual(s.getExamHistory(), []);
 });
+
+test('答题会话：写入后可跨实例读回，清除与 clearAll 生效', () => {
+  const uni = mockUni();
+  const s = createStore(uni);
+  s.setSession('practice', { index: 2, chosen: 1 });
+  s.setSession('exam', { current: 7 });
+  assert.deepEqual(createStore(uni).getSession('practice'), { index: 2, chosen: 1 });
+  assert.equal(createStore(uni).getSession('exam').current, 7);
+  s.clearSession('practice');
+  assert.equal(s.getSession('practice'), null);
+  s.clearAll();
+  assert.equal(s.getSession('exam'), null);
+});
+
+test('未登记的会话名不读写', () => {
+  const uni = mockUni();
+  const s = createStore(uni);
+  s.setSession('hack', { x: 1 });
+  assert.equal(s.getSession('hack'), null);
+  assert.equal(uni.getStorageSync('toeic.progress.hack'), '');
+});
