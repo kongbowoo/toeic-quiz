@@ -144,7 +144,7 @@ function backToList() {
       <view class="word-card" @tap="revealed = !revealed">
         <view class="word-status" v-if="statusOf(currentWord.id)">状态：{{ ['', '需复习', '模糊', '已掌握'][statusOf(currentWord.id)] }}</view>
         <view class="word-text">{{ currentWord.word }}</view>
-        <view class="word-phonetic">{{ currentWord.phonetic }}</view>
+        <view class="word-phonetic" v-if="currentWord.phonetic">{{ currentWord.phonetic }}</view>
         <view class="word-divider"></view>
         <view v-if="revealed">
           <view class="word-meaning">{{ currentWord.meaning }}</view>
