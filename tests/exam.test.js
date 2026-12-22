@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPractice, buildPaper, buildRandomPaper, getQuestionById, getPassageById } from '../src/common/exam.js';
+import { MOCK_PAPERS } from '../src/common/data.js';
 
 test('buildPractice 返回该 Part 全部题且按题号排序', () => {
   const p5 = buildPractice(5);
-  assert.equal(p5.length, 92);
+  assert.equal(p5.length, 150);
   assert.equal(p5[0].id, 'P5-001');
   assert.ok(p5.every(q => q.part === 5));
 });
 
-test('buildPaper 真题卷结构完整且与仿真卷不重复', () => {
+test('buildPaper 真题卷结构完整', () => {
   for (const id of ['RE-2025A', 'RE-2025B']) {
     const paper = buildPaper(id);
     assert.ok(paper, `${id} 应可组卷`);
@@ -54,4 +55,14 @@ test('getQuestionById / getPassageById 可查到实体', () => {
   assert.equal(getQuestionById('P5-001').id, 'P5-001');
   assert.equal(getQuestionById('X'), null);
   assert.equal(getPassageById('PS7-01').id, 'PS7-01');
+});
+
+test('buildPaper 5 套试卷两两不重复', () => {
+  const all = MOCK_PAPERS.map(p => ({ label: p.label, ids: buildPaper(p.id).questions.map(q => q.id) }));
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const shared = all[i].ids.filter(id => all[j].ids.includes(id));
+      assert.equal(shared.length, 0, `${all[i].label} 与 ${all[j].label} 存在重复题: ${shared.slice(0, 3).join(',')}`);
+    }
+  }
 });

@@ -52,8 +52,6 @@ pushRows(5, [
   ['The company provides employees ___ health insurance.', ['with', 'for', 'to', 'of'], 0, '固定搭配 provide sb. with sth.。', '词汇'],
 ]);
 
-const P5_SIM_END = QUESTION_BANK[5].length; // 仿真卷取题到此为止，以下为真题卷新题
-
 // ---------- Part 5：真题卷新题（60 题）----------
 pushRows(5, [
   ['The quarterly earnings report ___ by the finance department every March.', ['is prepared', 'prepares', 'preparing', 'prepare'], 0, '一般现在时被动语态：is + 过去分词 prepared。', '语法'],
@@ -150,8 +148,6 @@ pushRows(6, [
   ['(3) 选择最合适的词', ['attract', 'attractive', 'attraction', 'attractively'], 1, '修饰名词 benefits 用形容词 attractive。', '词性'],
   ['(4) 选择最合适的词', ['by', 'until', 'on', 'in'], 0, 'by April 30 表示“在4月30日之前”。', '词汇'],
 ], 'PS6-04');
-
-const P6_SIM_END = QUESTION_BANK[6].length; // 仿真卷取题到此为止
 
 // ---------- Part 6：真题卷新短文（8 篇 × 4 题 = 32 题）----------
 PASSAGES.push({ id: 'PS6R-01', part: 6, text: 'Memo: To All Department Heads. The annual budget review (1)___ on Monday, April 8, at 10 a.m. in the main boardroom. Each department must (2)___ its spending forecast by Friday. Late submissions (3)___ not be accepted. If your forecast requires revisions, contact the finance office (4)___ assistance.' });
@@ -331,8 +327,6 @@ addPassage7('PS7-18', 'Discover the beauty of the mountains with our guided hiki
   ['What is provided?', ['Only guides', 'All equipment', 'Meals', 'Tents'], 1, 'All equipment is provided。', '细节题'],
   ['What discount is available?', ['10%', '15%', '20%', '25%'], 1, 'Book online for a 15% early-bird discount.。', '细节题'],
 ]);
-
-const P7_SIM_END = QUESTION_BANK[7].length; // 仿真卷取题到此为止
 
 // ---------- Part 7：真题卷新短文（36 篇 × 3 题 = 108 题）----------
 addPassage7('PS7R-01', 'Meridian Industries will hold its annual staff meeting on Friday, October 4, at 3 p.m. in the Grand Hall. Chief Executive Laura Kim will present the year-end results and outline next year\'s goals. Attendance is mandatory for all full-time employees; remote staff may join via the internal video link. Light refreshments will be served afterward.', [
@@ -551,25 +545,370 @@ addPassage7('PS7R-36', 'Explore the Loire Valley with Riviera Travel. Our five-d
   ['What is included in the price?', ['Flights', 'Hotels and most meals', 'Bicycle rental', 'Travel insurance'], 1, 'including hotels and most meals。', '细节题'],
 ]);
 
-// ---------- 组卷：仿真卷（旧题库轮换）+ 真题卷（全新命制）----------
-function pick(arr, n, offset = 0) {
-  const out = [];
-  for (let i = 0; i < n; i++) out.push(arr[(i + offset) % arr.length]);
-  return out;
-}
-const p5ids = QUESTION_BANK[5].slice(0, P5_SIM_END).map(q => q.id);
-const p6ids = QUESTION_BANK[6].slice(0, P6_SIM_END).map(q => q.id);
-const p7ids = QUESTION_BANK[7].slice(0, P7_SIM_END).map(q => q.id);
+// ---------- 扩充题库 Part 5（58 题）：供互不重复的试卷分块取题 ----------
+pushRows(5, [
+  ['The invoice must be paid ___ 30 days of receipt.', ['within', 'among', 'between', 'until'], 0, 'within + 时间段表示“在……之内”，符合账款账期语境。', '词汇'],
+  ['Ms. Ito is the only candidate ___ has experience in quality control.', ['who', 'which', 'whom', 'what'], 0, '先行词指人且关系代词在从句中作主语，用 who。', '语法'],
+  ['The new branch will open ___ the city center next spring.', ['in', 'at', 'on', 'to'], 0, '在市中心这类较大区域用介词 in。', '词汇'],
+  ['All visitors are required to sign in ___ the reception desk.', ['at', 'on', 'in', 'with'], 0, '在具体地点（前台）用 at。', '词汇'],
+  ['We received ___ than 300 applications for the position.', ['more', 'much', 'many', 'most'], 0, 'more than 表示“超过”，后接数词。', '词汇'],
+  ['The manager wants the report ___ by Thursday afternoon.', ['finished', 'finish', 'finishing', 'to finish'], 0, 'want sth. done 表示“希望某事被完成”，用过去分词作宾补。', '语法'],
+  ['Please make sure the printer is turned ___ before you leave.', ['off', 'out', 'down', 'over'], 0, 'turn off 表示“关闭（电器）”。', '词汇'],
+  ['The conference will be held ___ the Grand Hotel.', ['at', 'in', 'on', 'by'], 0, '在具体场所（酒店）用 at。', '词汇'],
+  ['Sales have increased ___ 12 percent since last year.', ['by', 'to', 'for', 'with'], 0, 'increase by + 百分比表示“增长了……”。', '词汇'],
+  ['The technician is repairing the machine ___ broke down yesterday.', ['that', 'who', 'what', 'whose'], 0, '先行词指物且关系代词作从句主语，用 that。', '语法'],
+  ['Applicants should submit ___ résumé and cover letter.', ['their', 'theirs', 'them', 'they'], 0, '修饰名词用形容词性物主代词 their。', '语法'],
+  ["The product launch was delayed ___ the supplier's mistake.", ['because of', 'although', 'despite', 'so'], 0, 'because of 后接名词短语，表示原因。', '词汇'],
+  ['The company plans ___ a new factory in Vietnam.', ['to build', 'building', 'build', 'built'], 0, 'plan to do sth.，用不定式。', '语法'],
+  ['___ the heavy traffic, she arrived on time.', ['Despite', 'Although', 'Because', 'However'], 0, 'despite + 名词短语，表示“尽管”。', '语法'],
+  ['The invoice was sent ___ mistake to the wrong address.', ['by', 'on', 'in', 'with'], 0, '固定搭配 by mistake（错误地）。', '词汇'],
+  ['Customers can track their orders ___ the company website.', ['on', 'at', 'in', 'from'], 0, 'on the website 表示“在网站上”。', '词汇'],
+  ['The staff meeting has been rescheduled ___ Wednesday.', ['for', 'until', 'by', 'in'], 0, 'reschedule sth. for + 时间，表示改期到某时。', '词汇'],
+  ['The hotel provides a shuttle bus ___ guests to the airport.', ['to take', 'taking', 'takes', 'taken'], 0, '不定式 to take 作后置定语，说明班车用途。', '语法'],
+  ['This printer is ___ than the model we purchased last year.', ['more efficient', 'efficient', 'most efficient', 'efficiently'], 0, 'than 提示比较级，多音节形容词用 more efficient。', '语法'],
+  ['The marketing team is responsible ___ launching the campaign.', ['for', 'of', 'to', 'with'], 0, '固定搭配 be responsible for（负责……）。', '词汇'],
+  ['Mr. Lewis has been with the firm ___ 2018.', ['since', 'for', 'from', 'during'], 0, 'since + 时间点，与现在完成时连用。', '语法'],
+  ['The contract must be reviewed ___ it is signed.', ['before', 'until', 'while', 'during'], 0, 'before 引导时间状语从句，表示“在签署之前”。', '语法'],
+  ['We need to find a ___ solution to the shipping problem.', ['practical', 'practically', 'practice', 'practicing'], 0, '修饰名词 solution 用形容词 practical。', '词性'],
+  ['The figures in the table ___ verified by two accountants.', ['were', 'was', 'has', 'is'], 0, '主语 figures 为复数且表被动，用 were verified。', '语法'],
+  ['The workshop is designed for employees ___ want to improve their presentation skills.', ['who', 'which', 'whom', 'what'], 0, '先行词 employees 指人且作从句主语，用 who。', '语法'],
+  ['The shipment will arrive ___ the port on Friday morning.', ['at', 'in', 'on', 'to'], 0, '到达具体地点（港口）用 at。', '词汇'],
+  ['Please ___ your receipt in case you need to return the item.', ['keep', 'keeps', 'keeping', 'to keep'], 0, '祈使句句首用动词原形 keep。', '语法'],
+  ['The new software allows users ___ documents online.', ['to edit', 'editing', 'edit', 'edited'], 0, '固定搭配 allow sb. to do sth.。', '语法'],
+  ['The report was written ___ the research team.', ['by', 'with', 'from', 'of'], 0, '被动语态中动作执行者用 by 引出。', '语法'],
+  ['Her presentation was ___ received by the audience.', ['well', 'good', 'better', 'best'], 0, '固定搭配 be well received（受到好评），用副词修饰过去分词。', '词汇'],
+  ['The company will reimburse employees for travel ___.', ['expenses', 'expensive', 'expensively', 'expend'], 0, 'travel expenses 表示“差旅费用”，用名词复数。', '词汇'],
+  ['The meeting room is located on the ___ floor.', ['third', 'three', 'thirdly', 'thirds'], 0, '表示楼层用序数词 third。', '词性'],
+  ['Please let us know ___ you will attend the conference or not.', ['whether', 'that', 'what', 'which'], 0, 'whether...or not 表示“是否”。', '语法'],
+  ['The technician checks the equipment ___ every shift begins.', ['before', 'until', 'while', 'during'], 0, 'before 引导时间状语从句，表示“每班开始前”。', '语法'],
+  ['Sales in the Asian market are growing ___ rapidly than in Europe.', ['more', 'most', 'much', 'very'], 0, 'than 提示比较级，多音节副词用 more rapidly。', '语法'],
+  ['The final decision will be made ___ all candidates have been interviewed.', ['after', 'until', 'during', 'while'], 0, 'after 引导时间状语从句，表示“在……之后”。', '语法'],
+  ['We apologize for the delay and ___ you for your patience.', ['thank', 'thanks', 'thanking', 'to thank'], 0, '与 apologize 并列作谓语，用动词原形 thank。', '语法'],
+  ['The document should be saved in PDF ___.', ['format', 'formatted', 'formal', 'formation'], 0, 'in PDF format 表示“以 PDF 格式”，用名词。', '词汇'],
+  ['This offer is valid ___ December 31.', ['until', 'since', 'during', 'by'], 0, 'valid until + 时间点，表示“有效期至……”。', '词汇'],
+  ['The supervisor asked the team ___ overtime on Friday.', ['to work', 'working', 'work', 'worked'], 0, '固定搭配 ask sb. to do sth.。', '语法'],
+  ['The new regulations will come ___ effect next month.', ['into', 'in', 'to', 'on'], 0, '固定搭配 come into effect（生效）。', '词汇'],
+  ['The factory produces ___ 5,000 units per day.', ['approximately', 'approximate', 'approximation', 'approximated'], 0, '修饰数词 5,000 用副词 approximately（大约）。', '词性'],
+  ['You can reach the customer service department ___ calling this number.', ['by', 'with', 'on', 'in'], 0, 'by + 动名词表示方式，by calling 通过打电话。', '语法'],
+  ['It is important that every employee ___ the safety guidelines.', ['follow', 'follows', 'following', 'followed'], 0, 'It is important that 从句用虚拟语气，动词原形 follow。', '语法'],
+  ['The company is looking for someone with strong ___ skills.', ['communication', 'communicative', 'communicate', 'communicating'], 0, '固定搭配 communication skills（沟通能力）。', '词汇'],
+  ['The old building was ___ down to make room for a park.', ['torn', 'teared', 'tore', 'tearing'], 0, 'tear down 的过去分词 torn，被动语态 was torn down。', '语法'],
+  ["The manager was pleased ___ the team's performance.", ['with', 'for', 'to', 'at'], 0, '固定搭配 be pleased with（对……满意）。', '词汇'],
+  ['The train ___ at 8:15 a.m. tomorrow.', ['departs', 'depart', 'departing', 'is departed'], 0, '按时刻表发生的将来动作用一般现在时 departs。', '语法'],
+  ['The consultant recommended that the company ___ its pricing strategy.', ['review', 'reviews', 'reviewed', 'reviewing'], 0, 'recommend that 从句用虚拟语气，动词原形 review。', '语法'],
+  ['All packages are weighed ___ they are shipped.', ['before', 'until', 'while', 'since'], 0, 'before 引导时间状语从句，表示“在发货之前”。', '语法'],
+  ['The warranty covers repairs ___ charge during the first year.', ['free of', 'free', 'freely', 'freedom'], 0, '固定搭配 free of charge（免费）。', '词汇'],
+  ['The manager divided the tasks ___ the four team members.', ['among', 'between', 'into', 'with'], 0, '三者以上之间分配用 among。', '词汇'],
+  ['What is the ___ time you can deliver the order?', ['earliest', 'early', 'earlier', 'earn'], 0, '询问最早时间用最高级 earliest。', '词性'],
+  ['We have been doing business with them ___ over ten years.', ['for', 'since', 'during', 'from'], 0, 'for + 时间段，与现在完成进行时连用。', '语法'],
+  ['The new system is ___ easier to use than the old one.', ['considerably', 'considerable', 'considering', 'consider'], 0, '修饰比较级 easier 用副词 considerably（大大地）。', '词性'],
+  ['Please attach the completed form ___ your application.', ['to', 'with', 'in', 'at'], 0, '固定搭配 attach A to B（把 A 附在 B 上）。', '词汇'],
+  ['The restaurant is famous ___ its fresh seafood.', ['for', 'with', 'of', 'to'], 0, '固定搭配 be famous for（以……闻名）。', '词汇'],
+  ['Each of the applicants ___ required to bring a photo ID.', ['is', 'are', 'were', 'be'], 0, 'each of + 复数名词作主语，谓语用单数 is。', '语法'],
+]);
 
-// 真题卷取题范围：每个 Part 的新增题段，A 卷取前半、B 卷取后半，互不重复
-const p5Real = QUESTION_BANK[5].slice(P5_SIM_END).map(q => q.id);
-const p6Real = QUESTION_BANK[6].slice(P6_SIM_END).map(q => q.id);
-const p7Real = QUESTION_BANK[7].slice(P7_SIM_END).map(q => q.id);
+// ---------- 扩充题库 Part 6（8 篇 × 4 题 = 32 题）----------
+PASSAGES.push({ id: 'PS6E-01', part: 6, text: 'Dear Valued Customer, Your opinion (1)___ to us. Please take a few minutes to complete our online survey about your recent visit. The survey (2)___ approximately five minutes. As a thank-you, participants (3)___ receive a 10% coupon for their next purchase. Your responses will remain confidential and (4)___ only for research purposes.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['matters', 'matter', 'mattered', 'mattering'], 0, '主语 opinion 为单数，一般现在时用 matters。', '语法'],
+  ['(2) 选择最合适的词', ['takes', 'take', 'taking', 'took'], 0, '主语 survey 为单数，一般现在时用 takes。', '语法'],
+  ['(3) 选择最合适的词', ['will', 'would', 'has', 'was'], 0, '表将来的承诺用 will receive。', '语法'],
+  ['(4) 选择最合适的词', ['be used', 'using', 'use', 'used'], 0, '与 remain 并列，被动语态 will be used，用 be used。', '语法'],
+], 'PS6E-01');
 
-export const MOCK_PAPERS = [
-  { id: 'EX-2022', label: '2022 仿真卷', year: 2022, sections: { 5: pick(p5ids, 30, 0), 6: pick(p6ids, 16, 0), 7: pick(p7ids, 54, 0) } },
-  { id: 'EX-2023', label: '2023 仿真卷', year: 2023, sections: { 5: pick(p5ids, 30, 2), 6: pick(p6ids, 16, 4), 7: pick(p7ids, 54, 9) } },
-  { id: 'EX-2024', label: '2024 仿真卷', year: 2024, sections: { 5: pick(p5ids, 30, 5), 6: pick(p6ids, 16, 8), 7: pick(p7ids, 54, 27) } },
-  { id: 'RE-2025A', label: '2025 真题卷 · 第一套', year: 2025, sections: { 5: p5Real.slice(0, 30), 6: p6Real.slice(0, 16), 7: p7Real.slice(0, 54) } },
-  { id: 'RE-2025B', label: '2025 真题卷 · 第二套', year: 2025, sections: { 5: p5Real.slice(30, 60), 6: p6Real.slice(16, 32), 7: p7Real.slice(54, 108) } },
+PASSAGES.push({ id: 'PS6E-02', part: 6, text: 'To: All Department Managers. Please note that the monthly operations meeting originally scheduled for Tuesday, June 4, has (1)___ to Thursday, June 6, at 10 a.m. The meeting will (2)___ in the second-floor boardroom. Department heads are asked to bring their quarterly report, (3)___ summarizes key performance figures. If you are unable to attend, please let my assistant (4)___ as soon as possible.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['been moved', 'moved', 'moving', 'be moved'], 0, 'has been moved 现在完成时被动语态。', '语法'],
+  ['(2) 选择最合适的词', ['be held', 'hold', 'held', 'holding'], 0, 'will be held 一般将来时被动语态。', '语法'],
+  ['(3) 选择最合适的词', ['which', 'who', 'what', 'whose'], 0, '先行词 report 指物且在从句中作主语，用 which。', '语法'],
+  ['(4) 选择最合适的词', ['know', 'to know', 'knowing', 'known'], 0, '固定搭配 let sb. know（告知某人）。', '词汇'],
+], 'PS6E-02');
+
+PASSAGES.push({ id: 'PS6E-03', part: 6, text: 'Welcome to Northgate Systems! Your first day will begin at 9 a.m. in the lobby of Building C, (1)___ you will receive your ID badge. During orientation, you will learn about company policies and (2)___ to use our internal scheduling system. Please bring the signed tax forms (3)___ were mailed to you last week. If you have any questions before then, feel free to contact the HR office at (4)___ 2200.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['where', 'which', 'that', 'when'], 0, '先行词 lobby 表地点，从句成分完整，用关系副词 where。', '语法'],
+  ['(2) 选择最合适的词', ['how', 'what', 'which', 'who'], 0, 'learn how to use 表示“学习如何使用”。', '语法'],
+  ['(3) 选择最合适的词', ['that', 'what', 'who', 'whose'], 0, '先行词 forms 指物且作从句主语，用 that。', '语法'],
+  ['(4) 选择最合适的词', ['extension', 'extend', 'extensive', 'extended'], 0, 'extension 2200 表示“分机 2200”。', '词汇'],
+], 'PS6E-03');
+
+PASSAGES.push({ id: 'PS6E-04', part: 6, text: 'Dear Subscriber, Your annual subscription to the Market Insight Journal will expire on September 30. To continue receiving uninterrupted access, please renew your membership (1)___ that date. Renewals completed online (2)___ a 15% discount. If you have already renewed, please (3)___ this notice. We appreciate your continued (4)___.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['before', 'until', 'during', 'since'], 0, 'before that date 表示“在该日期之前”。', '词汇'],
+  ['(2) 选择最合适的词', ['receive', 'receives', 'receiving', 'received'], 0, '主语 renewals 为复数，一般现在时用 receive。', '语法'],
+  ['(3) 选择最合适的词', ['disregard', 'disregarding', 'to disregard', 'disregarded'], 0, '祈使句 please 后接动词原形 disregard。', '语法'],
+  ['(4) 选择最合适的词', ['support', 'supports', 'supporting', 'supportive'], 0, 'your continued 后接名词 support（支持）。', '词性'],
+], 'PS6E-04');
+
+PASSAGES.push({ id: 'PS6E-05', part: 6, text: 'You are invited to the launch of the Aurora X5 smartphone on Thursday, November 7, at the Skyline Event Center. Doors open at 6 p.m., and the presentation (1)___ at 7 p.m. Guests will have the opportunity (2)___ the device firsthand before it goes on sale. Light refreshments will be (3)___, and each attendee will receive a small gift. Please RSVP (4)___ Friday, November 1.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['begins', 'begin', 'beginning', 'begun'], 0, '按日程安排用一般现在时，主语 presentation 为单数。', '语法'],
+  ['(2) 选择最合适的词', ['to test', 'testing', 'test', 'tested'], 0, '固定搭配 have the opportunity to do sth.。', '语法'],
+  ['(3) 选择最合适的词', ['served', 'serving', 'serve', 'serves'], 0, 'will be served 一般将来时被动语态。', '语法'],
+  ['(4) 选择最合适的词', ['by', 'until', 'in', 'since'], 0, 'by + 时间点表示“不迟于……”。', '词汇'],
+], 'PS6E-05');
+
+PASSAGES.push({ id: 'PS6E-06', part: 6, text: 'Dear Supplier, Effective July 1, our accounts payable process will change. Invoices must now be submitted through our online portal rather than (1)___ email. Payment terms remain 30 days from the date of receipt, (2)___ invoices are accurate. Incomplete submissions will be returned and may (3)___ payment. We appreciate your cooperation and look forward to (4)___ our partnership.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['by', 'on', 'at', 'in'], 0, 'by email 表示“通过电子邮件”。', '词汇'],
+  ['(2) 选择最合适的词', ['provided', 'providing', 'provide', 'provides'], 0, 'provided (that) 引导条件，表示“只要”。', '语法'],
+  ['(3) 选择最合适的词', ['delay', 'delayed', 'delaying', 'delays'], 0, 'may 后接动词原形 delay。', '语法'],
+  ['(4) 选择最合适的词', ['continuing', 'continue', 'continued', 'continuous'], 0, 'look forward to 中 to 为介词，后接动名词 continuing。', '语法'],
+], 'PS6E-06');
+
+PASSAGES.push({ id: 'PS6E-07', part: 6, text: 'To: All Staff. As part of our sustainability initiative, we ask everyone to (1)___ off lights and computers when leaving the office. The building management will also adjust the heating schedule (2)___ reduce energy consumption. These measures (3)___ expected to lower our annual utility costs by 8 percent. Thank you for doing your part to protect the (4)___.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['turn', 'turns', 'turning', 'turned'], 0, 'ask sb. to do sth. 中不定式用动词原形 turn。', '语法'],
+  ['(2) 选择最合适的词', ['to', 'for', 'so', 'in order'], 0, '不定式 to reduce 作目的状语。', '语法'],
+  ['(3) 选择最合适的词', ['are', 'is', 'were', 'has'], 0, '主语 measures 为复数，用 are expected。', '语法'],
+  ['(4) 选择最合适的词', ['environment', 'environmental', 'environmentally', 'environments'], 0, '定冠词 the 后接名词单数 environment。', '词性'],
+], 'PS6E-07');
+
+PASSAGES.push({ id: 'PS6E-08', part: 6, text: 'Thank you for attending the Advanced Excel workshop on May 22. We would appreciate it if you could complete the attached feedback form, (1)___ takes about three minutes. Your comments will help us (2)___ future sessions to meet your needs. Participants who submit the form before May 30 will receive a certificate of (3)___. If you have any difficulty accessing the form, please contact the training coordinator (4)___ phone.' });
+pushRows(6, [
+  ['(1) 选择最合适的词', ['which', 'who', 'what', 'where'], 0, '先行词 feedback form 指物且作从句主语，用 which。', '语法'],
+  ['(2) 选择最合适的词', ['design', 'designing', 'designed', 'designs'], 0, '固定搭配 help sb. do sth.，用动词原形 design。', '语法'],
+  ['(3) 选择最合适的词', ['completion', 'complete', 'completing', 'completed'], 0, 'certificate of completion 表示“结业证书”。', '词汇'],
+  ['(4) 选择最合适的词', ['by', 'on', 'with', 'at'], 0, 'by phone 表示“通过电话”。', '词汇'],
+], 'PS6E-08');
+
+// ---------- 扩充题库 Part 7 第一批（18 篇 × 3 题 = 54 题）----------
+addPassage7('PS7E-01', "GreenRide is launching a citywide bike-sharing program on April 1. Members can unlock any of the 500 bicycles using our mobile app and ride for $0.10 per minute. Annual memberships are available for $60, which includes unlimited 30-minute rides. Stations will be located near subway entrances and major office buildings.", [
+  ['When does the program start?', ['March 1', 'April 1', 'May 1', 'June 1'], 1, 'launching a citywide bike-sharing program on April 1。', '细节题'],
+  ['How much is an annual membership?', ['$10', '$30', '$60', '$100'], 2, 'Annual memberships are available for $60。', '细节题'],
+  ['Where will stations be located?', ['Near subway entrances and office buildings', 'Inside parks', 'At airports', 'Along the beach'], 0, 'near subway entrances and major office buildings。', '细节题'],
+]);
+
+addPassage7('PS7E-02', "Dear Guests, Please be advised that our outdoor swimming pool will be closed from February 10 to February 14 for scheduled maintenance. During this period, guests may use the indoor pool at our sister hotel, located two blocks away, free of charge. Show your room key at the front desk there. We apologize for the inconvenience.", [
+  ['Why is the pool closed?', ['Water shortage', 'Scheduled maintenance', 'Bad weather', 'Hotel renovation'], 1, 'closed ... for scheduled maintenance。', '细节题'],
+  ['What alternative is offered to guests?', ['The indoor pool at a sister hotel', 'A nearby public pool', 'A parking discount', 'A free breakfast'], 0, 'use the indoor pool at our sister hotel。', '细节题'],
+  ['What must guests show at the sister hotel?', ['A coupon', 'A room key', 'An ID card', 'A reservation number'], 1, 'Show your room key at the front desk there。', '细节题'],
+]);
+
+addPassage7('PS7E-03', "Brightwell Accounting is seeking a full-time accounting assistant to join our team. The successful candidate will handle accounts payable, prepare monthly reports, and assist with tax filings. Applicants must have a bachelor's degree in accounting and proficiency in spreadsheet software. Salary is negotiable based on experience.", [
+  ['What is the advertised position?', ['Accounting assistant', 'Tax auditor', 'Financial manager', 'Payroll clerk'], 0, 'seeking a full-time accounting assistant。', '主旨题'],
+  ['What is required of applicants?', ['A master\'s degree', 'A bachelor\'s degree in accounting', 'Five years of banking experience', 'A driver\'s license'], 1, 'must have a bachelor\'s degree in accounting。', '细节题'],
+  ['What is said about the salary?', ['It is fixed', 'It is paid hourly', 'It is negotiable based on experience', 'It includes a bonus'], 2, 'Salary is negotiable based on experience。', '细节题'],
+]);
+
+addPassage7('PS7E-04', "Reservation Confirmation. Thank you for booking a table at La Terrazza for four people on Saturday, March 18, at 7:30 p.m. We will hold your table for 15 minutes after the reserved time. If your plans change, please cancel at least two hours in advance so that we can offer the table to other guests. A $20 deposit will be applied to your final bill.", [
+  ['What is at 7:30 p.m.?', ['The restaurant closes', 'The reservation time', 'The deposit deadline', 'A cooking class'], 1, 'booking a table ... on Saturday, March 18, at 7:30 p.m.。', '细节题'],
+  ['How long is the table held after the reserved time?', ['5 minutes', '15 minutes', '30 minutes', '2 hours'], 1, 'We will hold your table for 15 minutes。', '细节题'],
+  ['How early should customers cancel?', ['At least 24 hours in advance', 'At least two hours in advance', 'At least one week in advance', 'Any time before the meal'], 1, 'please cancel at least two hours in advance。', '细节题'],
+]);
+
+addPassage7('PS7E-05', "The Global Marketing Summit will take place on October 15-16 at the Harbor Convention Center. Register before August 31 to take advantage of the early-bird rate of $350; the regular rate is $450. The fee covers all sessions, lunch on both days, and a digital copy of the proceedings. Group rates are available for three or more attendees from the same organization.", [
+  ['When is the early-bird deadline?', ['July 15', 'August 31', 'October 15', 'October 16'], 1, 'Register before August 31。', '细节题'],
+  ['What is included in the registration fee?', ['Hotel rooms', 'All sessions and lunch', 'Airport transfer', 'A printed book'], 1, 'covers all sessions, lunch on both days。', '细节题'],
+  ['Who qualifies for the group rate?', ['Students', 'Three or more attendees from one organization', 'First-time visitors', 'Speakers'], 1, 'three or more attendees from the same organization。', '细节题'],
+]);
+
+addPassage7('PS7E-06', "Community E-Waste Recycling Day will be held on Saturday, April 27, from 9 a.m. to 2 p.m. at the Northside Public Library parking lot. Residents may bring old computers, printers, mobile phones, and cables. Televisions and refrigerators will not be accepted. All collected items are recycled by a certified local company. Volunteers are also needed to help sort items.", [
+  ['What can residents bring to the event?', ['Old computers and printers', 'Televisions', 'Refrigerators', 'Only batteries'], 0, 'may bring old computers, printers, mobile phones, and cables。', '细节题'],
+  ['Where is the event held?', ['At a recycling plant', 'At the library parking lot', 'At city hall', 'At Northside School'], 1, 'at the Northside Public Library parking lot。', '细节题'],
+  ['What is the purpose of the notice?', ['To announce an event and recruit volunteers', 'To sell used electronics', 'To report a recycling error', 'To change library hours'], 0, 'announces the event and notes volunteers are needed。', '主旨题'],
+]);
+
+addPassage7('PS7E-07', "Airport Shuttle Schedule: Shuttle buses to Terminal 2 depart from the City Center Station every 20 minutes between 5 a.m. and 11 p.m. The journey takes approximately 35 minutes. A one-way ticket costs $8 and can be purchased from the driver or at the ticket office. Passengers are advised to arrive at the station at least 10 minutes before departure.", [
+  ['How often do the shuttles run?', ['Every 10 minutes', 'Every 20 minutes', 'Every 30 minutes', 'Every hour'], 1, 'depart ... every 20 minutes。', '细节题'],
+  ['How much is a one-way ticket?', ['$5', '$8', '$10', '$35'], 1, 'A one-way ticket costs $8。', '细节题'],
+  ['What are passengers advised to do?', ['Buy tickets online in advance', 'Arrive 10 minutes before departure', 'Reserve a seat by phone', 'Check in at the ticket office'], 1, 'arrive at the station at least 10 minutes before departure。', '细节题'],
+]);
+
+addPassage7('PS7E-08', "Weather Advisory: Due to a severe storm along the east coast, some deliveries scheduled for Thursday and Friday may be delayed by one to two days. Customers with affected orders will receive a tracking update by text message. Priority parcels will be processed first as soon as weather conditions improve. We apologize for the disruption.", [
+  ['Why may deliveries be delayed?', ['A driver shortage', 'A severe storm', 'A system error', 'Holiday traffic'], 1, 'Due to a severe storm along the east coast。', '细节题'],
+  ['How will customers be informed?', ['By email', 'By phone call', 'By text message', 'By mail'], 2, 'receive a tracking update by text message。', '细节题'],
+  ['Which parcels will be processed first?', ['International parcels', 'Priority parcels', 'Large parcels', 'Returned parcels'], 1, 'Priority parcels will be processed first。', '细节题'],
+]);
+
+addPassage7('PS7E-09', "Hillside Books invites you to an evening with award-winning author Daniel Park, who will discuss his new novel, The Last Harbor, and sign copies on Friday, May 10, at 7 p.m. The event is free, but seating is limited to 80 people. Reserve your seat at the front desk or by phone. Copies of the book will be available for purchase at a 10% discount that evening.", [
+  ['What will Daniel Park do at the event?', ['Give a cooking demonstration', 'Discuss his new novel and sign copies', 'Teach a writing course', 'Read children\'s stories'], 1, 'discuss his new novel ... and sign copies。', '细节题'],
+  ['How can people reserve a seat?', ['Online only', 'At the front desk or by phone', 'At the door after 7 p.m.', 'Through a membership'], 1, 'Reserve your seat at the front desk or by phone。', '细节题'],
+  ['What is offered that evening?', ['Free coffee', 'A 10% discount on the book', 'Signed posters', 'A raffle prize'], 1, 'available for purchase at a 10% discount that evening。', '细节题'],
+]);
+
+addPassage7('PS7E-10', "First Union Bank is pleased to announce the opening of its newest branch at 210 Oak Street on March 4. To celebrate, the branch will offer free financial consultations throughout March and a $50 credit to customers who open a new checking account before April 30. The branch is open Monday to Friday, 9 a.m. to 5 p.m., and Saturday, 9 a.m. to 1 p.m.", [
+  ['What is being promoted?', ['A new bank branch', 'A credit card', 'An investment fund', 'A loan program'], 0, 'announce the opening of its newest branch。', '主旨题'],
+  ['What do customers receive for opening a checking account?', ['Free checks', 'A $50 credit', 'A higher interest rate', 'A gift card'], 1, 'a $50 credit to customers who open a new checking account。', '细节题'],
+  ['When is the branch open on Saturday?', ['9 a.m. to 1 p.m.', '9 a.m. to 5 p.m.', 'It is closed', '10 a.m. to 2 p.m.'], 0, 'Saturday, 9 a.m. to 1 p.m.。', '细节题'],
+]);
+
+addPassage7('PS7E-11', "System Maintenance Notice: Our online banking platform will be unavailable on Sunday, June 9, from 2 a.m. to 6 a.m. for a scheduled software update. During this time, customers cannot view balances, transfer funds, or pay bills online. ATM services and card payments will not be affected. We recommend completing urgent transactions before Saturday evening.", [
+  ['When will the online platform be unavailable?', ['Saturday evening', 'Sunday 2 a.m. to 6 a.m.', 'All day Sunday', 'Monday morning'], 1, 'unavailable on Sunday, June 9, from 2 a.m. to 6 a.m.。', '细节题'],
+  ['Which service will remain available?', ['Online transfers', 'ATM services', 'Mobile deposits', 'Bill payment'], 1, 'ATM services and card payments will not be affected。', '细节题'],
+  ['What does the bank recommend?', ['Closing accounts before Sunday', 'Completing urgent transactions before Saturday evening', 'Using the app during maintenance', 'Calling the branch on Sunday'], 1, 'recommend completing urgent transactions before Saturday evening。', '细节题'],
+]);
+
+addPassage7('PS7E-12', "Join us for Green City Volunteer Day on Saturday, September 21. Volunteers will help plant trees along the Riverwalk and clean up litter in Riverside Park. Tools and gloves will be provided. Please wear comfortable shoes and bring a reusable water bottle. Breakfast will be served at 8:30 a.m., and work begins at 9 a.m. Register by September 15 on our website.", [
+  ['What will volunteers do?', ['Plant trees and clean up litter', 'Build benches', 'Paint a school', 'Collect donations'], 0, 'help plant trees ... and clean up litter。', '细节题'],
+  ['What are volunteers asked to bring?', ['Gloves', 'Tools', 'A reusable water bottle', 'Breakfast'], 2, 'bring a reusable water bottle。', '细节题'],
+  ['What is the registration deadline?', ['September 15', 'September 21', 'September 30', 'October 1'], 0, 'Register by September 15。', '细节题'],
+]);
+
+addPassage7('PS7E-13', "Meridian Design Studio is accepting applications for its summer internship program. Interns will work closely with senior designers on client projects and receive a monthly stipend of $1,200. The program runs for ten weeks from June 2. Applicants must be enrolled in a design or related degree program and submit a portfolio with their application. The deadline is March 31.", [
+  ['How long is the internship?', ['Six weeks', 'Eight weeks', 'Ten weeks', 'Three months'], 2, 'The program runs for ten weeks。', '细节题'],
+  ['What must applicants submit?', ['Two reference letters', 'A portfolio', 'A design test', 'A cover letter only'], 1, 'submit a portfolio with their application。', '细节题'],
+  ['What is the application deadline?', ['March 31', 'April 30', 'June 2', 'July 1'], 0, 'The deadline is March 31。', '细节题'],
+]);
+
+addPassage7('PS7E-14', "Great news for owners of Voltix power tools: we are extending the standard warranty on all cordless drills purchased after January 1 from one year to three years at no additional cost. No registration is required; simply keep your original receipt as proof of purchase. The extended warranty covers parts and labor but not damage caused by accidents or misuse.", [
+  ['What is being extended?', ['The return period', 'The warranty on cordless drills', 'The product lineup', 'The service center hours'], 1, 'extending the standard warranty on all cordless drills。', '主旨题'],
+  ['What is needed to use the warranty?', ['A registration card', 'The original receipt', 'A repair estimate', 'An extended service plan'], 1, 'keep your original receipt as proof of purchase。', '细节题'],
+  ['What does the warranty NOT cover?', ['Parts', 'Labor', 'Damage from accidents or misuse', 'Motor repairs'], 2, 'but not damage caused by accidents or misuse。', '细节题'],
+]);
+
+addPassage7('PS7E-15', "Fresh Press Juice Bar has launched a new loyalty app. Customers earn one point for every dollar spent, and 100 points can be redeemed for a free drink of any size. Members also receive a free birthday smoothie each year. Download the app and sign up before May 31 to get 50 welcome points automatically.", [
+  ['How do customers earn points?', ['By visiting on birthdays', 'One point per dollar spent', 'By referring friends', 'By posting reviews'], 1, 'earn one point for every dollar spent。', '细节题'],
+  ['How many points are needed for a free drink?', ['50', '100', '150', '200'], 1, '100 points can be redeemed for a free drink。', '细节题'],
+  ['What is offered for signing up before May 31?', ['A free smoothie', '50 welcome points', 'Double points for a month', 'A free T-shirt'], 1, 'sign up before May 31 to get 50 welcome points。', '细节题'],
+]);
+
+addPassage7('PS7E-16', "Road Closure Notice: Maple Avenue between 5th Street and 8th Street will be closed to all traffic from July 8 to July 22 while the city repairs underground water pipes. Local access for residents will be maintained via Elm Street. Bus routes 12 and 15 will be detoured during this period; please check the transit website for updated stops. We thank drivers for their patience.", [
+  ['Why is Maple Avenue closed?', ['Paving work', 'Underground pipe repairs', 'A street festival', 'Bridge inspection'], 1, 'while the city repairs underground water pipes。', '细节题'],
+  ['How can residents access their homes?', ['Through Maple Avenue', 'Via Elm Street', 'On foot only', 'By permit only'], 1, 'Local access ... will be maintained via Elm Street。', '细节题'],
+  ['What should bus passengers do?', ['Use routes 12 and 15 as usual', 'Check the transit website for updated stops', 'Take a shuttle bus', 'Call the city office'], 1, 'please check the transit website for updated stops。', '细节题'],
+]);
+
+addPassage7('PS7E-17', "Peak Fitness is offering a special promotion through the end of the month: join now and pay no registration fee, a savings of $75. New members also receive two free personal training sessions. All memberships include access to the gym, swimming pool, and group classes at all three locations. Cancel anytime with 30 days' notice.", [
+  ['What is waived in the promotion?', ['Monthly fees', 'The registration fee', 'Personal training fees', 'Parking fees'], 1, 'pay no registration fee。', '细节题'],
+  ['What do new members receive for free?', ['A gym bag', 'Two personal training sessions', 'A guest pass', 'A nutrition plan'], 1, 'receive two free personal training sessions。', '细节题'],
+  ['How much notice is required to cancel?', ['7 days', '14 days', '30 days', '60 days'], 2, 'Cancel anytime with 30 days\' notice。', '细节题'],
+]);
+
+addPassage7('PS7E-18', "The Riverside Daily is accepting entries for its annual photography contest. This year's theme is \"City at Dawn.\" Entries must be original photographs taken within the past 12 months, and each participant may submit up to three images. The winner will receive a $500 camera store voucher, and the top ten photos will be published in the Sunday magazine. Submit entries by June 30.", [
+  ['What is the theme of this year\'s contest?', ['City at Dawn', 'Riverside Life', 'Street Markets', 'Night Lights'], 0, 'This year\'s theme is "City at Dawn."', '细节题'],
+  ['How many images may each participant submit?', ['One', 'Two', 'Three', 'Five'], 2, 'each participant may submit up to three images。', '细节题'],
+  ['What will the winner receive?', ['A cash prize of $500', 'A $500 camera store voucher', 'A job at the newspaper', 'A framed print'], 1, 'receive a $500 camera store voucher。', '细节题'],
+]);
+
+// ---------- 扩充题库 Part 7 第二批（18 篇 × 3 题 = 54 题）----------
+addPassage7('PS7E-19', "Notice of Annual Shareholders Meeting. Verity Holdings will hold its annual shareholders meeting on Wednesday, May 15, at 10 a.m. at the company headquarters. Shareholders of record as of April 1 are entitled to vote on the election of directors and the proposed merger with Atlas Group. Meeting materials are available on the investor relations website. Shareholders may also attend virtually by registering in advance.", [
+  ['When is the annual meeting?', ['April 1', 'May 15', 'May 10', 'June 15'], 1, 'meeting on Wednesday, May 15, at 10 a.m.。', '细节题'],
+  ['What will shareholders vote on?', ['A dividend increase only', 'The election of directors and a proposed merger', 'New office locations', 'Executive salaries'], 1, 'vote on the election of directors and the proposed merger。', '细节题'],
+  ['How can shareholders attend remotely?', ['By phone only', 'By registering in advance for a virtual meeting', 'By mailing a proxy', 'They cannot'], 1, 'attend virtually by registering in advance。', '细节题'],
+]);
+
+addPassage7('PS7E-20', "Cafeteria Hours Update: Starting Monday, the staff cafeteria on the fifth floor will open at 7:30 a.m. for breakfast and remain open until 3:30 p.m. A new salad bar and a vegetarian menu will be introduced next week. Payment is by employee badge only; cash is no longer accepted. Employees ordering catering for meetings should place requests at least 48 hours in advance.", [
+  ['What is new next week?', ['A salad bar and vegetarian menu', 'Longer weekend hours', 'A coffee shop', 'Outdoor seating'], 0, 'A new salad bar and a vegetarian menu will be introduced next week。', '细节题'],
+  ['How can employees pay?', ['Cash', 'Credit card', 'Employee badge', 'Meal vouchers'], 2, 'Payment is by employee badge only。', '细节题'],
+  ['How much notice is needed for meeting catering?', ['12 hours', '24 hours', '48 hours', 'One week'], 2, 'at least 48 hours in advance。', '细节题'],
+]);
+
+addPassage7('PS7E-21', "Smart Locker Instructions: Your parcel has been placed in locker B-14 at the Eastgate Pickup Point. To collect it, enter the pickup code sent to your phone on the locker screen and follow the instructions. Lockers are available 24 hours a day, and parcels are held for three days. After that, uncollected parcels are returned to the sender. If the screen does not respond, press the call button for assistance.", [
+  ['Where is the parcel?', ['At the post office', 'In locker B-14 at Eastgate Pickup Point', 'At the sender', 'In a delivery van'], 1, 'placed in locker B-14 at the Eastgate Pickup Point。', '细节题'],
+  ['What is needed to open the locker?', ['A photo ID', 'The pickup code sent by phone', 'A signature', 'A receipt'], 1, 'enter the pickup code sent to your phone。', '细节题'],
+  ['What happens to parcels after three days?', ['The fee doubles', 'They are returned to the sender', 'They are discarded', 'They move to another locker'], 1, 'uncollected parcels are returned to the sender。', '细节题'],
+]);
+
+addPassage7('PS7E-22', "New Patient Special at Lakeview Dental: Schedule your first exam and cleaning before June 30 and receive a complete set of X-rays at no charge, a savings of $120. Our clinic is open Monday through Saturday and offers evening appointments on Wednesdays until 8 p.m. Most insurance plans are accepted. Call our office to confirm whether your plan is covered.", [
+  ['What is free for new patients?', ['The first cleaning', 'A complete set of X-rays', 'Evening appointments', 'Parking'], 1, 'receive a complete set of X-rays at no charge。', '细节题'],
+  ['When are evening appointments available?', ['Every weeknight', 'Wednesdays until 8 p.m.', 'Saturdays only', 'Sunday evenings'], 1, 'evening appointments on Wednesdays until 8 p.m.。', '细节题'],
+  ['What should patients call to check?', ['Whether their insurance is accepted', 'The clinic address', 'The dentist\'s schedule', 'The price of fillings'], 0, 'Call our office to confirm whether your plan is covered。', '细节题'],
+]);
+
+addPassage7('PS7E-23', "Service Reminder: According to our records, your vehicle is due for its 40,000-mile maintenance service. Regular maintenance helps prevent costly repairs and keeps your warranty valid. Schedule an appointment online or by phone before June 15 and receive a free tire rotation. The service typically takes about two hours, and a courtesy shuttle is available to nearby offices.", [
+  ['Why is the message sent?', ['To sell a new vehicle', 'To remind the owner of scheduled maintenance', 'To report a recall', 'To confirm an appointment'], 1, 'your vehicle is due for its 40,000-mile maintenance service。', '主旨题'],
+  ['What is offered for booking before June 15?', ['A free oil change', 'A free tire rotation', 'A discount on brakes', 'A car wash'], 1, 'receive a free tire rotation。', '细节题'],
+  ['What is available for waiting customers?', ['A loaner car', 'A courtesy shuttle', 'Free lunch', 'Extended hours'], 1, 'a courtesy shuttle is available to nearby offices。', '细节题'],
+]);
+
+addPassage7('PS7E-24', "Learn Spanish with LinguaFast! Our live online classes start on May 6 and meet twice a week for eight weeks. Small groups of no more than six students ensure individual attention. The first lesson is free, so you can try the course before you enroll. Course materials are included in the tuition, and evening classes are available for working professionals.", [
+  ['How often do the classes meet?', ['Once a week', 'Twice a week', 'Every day', 'Three times a week'], 1, 'meet twice a week for eight weeks。', '细节题'],
+  ['What is free?', ['Course materials', 'The first lesson', 'Evening classes', 'A certificate'], 1, 'The first lesson is free。', '细节题'],
+  ['What is the maximum class size?', ['Four students', 'Six students', 'Eight students', 'Twelve students'], 1, 'no more than six students。', '细节题'],
+]);
+
+addPassage7('PS7E-25', "City Marathon Traffic Notice: The annual Riverside Marathon will take place on Sunday, October 6, starting at 7 a.m. Several downtown streets, including Harbor Road and King Street, will be closed to vehicles from 6 a.m. to 1 p.m. Parking will not be permitted along the route. Residents should plan alternative routes and allow extra travel time. Public transit will operate on a special schedule.", [
+  ['When will the streets be closed to vehicles?', ['7 a.m. to 1 p.m.', '6 a.m. to 1 p.m.', '6 a.m. to 7 a.m.', 'All day Sunday'], 1, 'closed to vehicles from 6 a.m. to 1 p.m.。', '细节题'],
+  ['What should residents do?', ['Park along the route', 'Plan alternative routes and allow extra time', 'Use Harbor Road as usual', 'Avoid public transit'], 1, 'plan alternative routes and allow extra travel time。', '细节题'],
+  ['How will public transit operate?', ['Normally', 'On a special schedule', 'Not at all', 'Only in the evening'], 1, 'Public transit will operate on a special schedule。', '细节题'],
+]);
+
+addPassage7('PS7E-26', "Office Equipment Notice: The old printers on the third floor will be replaced with new multifunction machines on Friday, May 3. During the installation, staff should use the printers in the copy room on the second floor. The new machines support printing, scanning, copying, and faxing. A short training session will be offered at 2 p.m. in Meeting Room A.", [
+  ['What is happening on May 3?', ['Printers are being replaced', 'The copy room is closing', 'A meeting room is moving', 'Fax services are discontinued'], 0, 'old printers ... will be replaced with new multifunction machines on Friday, May 3。', '主旨题'],
+  ['Where should staff print during installation?', ['Third floor lobby', 'Copy room on the second floor', 'Meeting Room A', 'Remotely'], 1, 'use the printers in the copy room on the second floor。', '细节题'],
+  ['What can the new machines do?', ['Print only', 'Print, scan, copy, and fax', 'Scan and copy only', 'Fax only'], 1, 'support printing, scanning, copying, and faxing。', '细节题'],
+]);
+
+addPassage7('PS7E-27', "Subscribe to Home & Garden Monthly today and receive a free stainless steel water bottle. Your subscription includes 12 issues delivered to your door, plus unlimited access to our online recipe and project archives. As a subscriber, you will also receive exclusive discounts on tools and plants from our partner stores. Cancel anytime; the free gift is yours to keep.", [
+  ['What is the free gift?', ['A cookbook', 'A stainless steel water bottle', 'Garden tools', 'A tote bag'], 1, 'receive a free stainless steel water bottle。', '细节题'],
+  ['How many issues are included?', ['6', '10', '12', '24'], 2, 'includes 12 issues delivered to your door。', '细节题'],
+  ['What happens to the gift if the subscription is cancelled?', ['It must be returned', 'The subscriber keeps it', 'It is charged to the subscriber', 'It is replaced'], 1, 'the free gift is yours to keep。', '细节题'],
+]);
+
+addPassage7('PS7E-28', "Employee Referral Bonus: Do you know someone who would be a great fit for our company? From May 1 to July 31, employees will receive a $1,000 bonus for each successful referral who remains employed for at least 90 days. Referrals for engineering and customer support positions are especially welcome. Submit candidate details through the HR portal before the candidate applies.", [
+  ['When is the referral bonus paid?', ['Immediately upon referral', 'After the referred employee completes 90 days', 'After six months', 'At the end of the year'], 1, 'remains employed for at least 90 days。', '细节题'],
+  ['Which positions are especially needed?', ['Marketing and sales', 'Engineering and customer support', 'Finance and legal', 'Administration'], 1, 'Referrals for engineering and customer support positions。', '细节题'],
+  ['How should employees submit candidates?', ['By email to a manager', 'Through the HR portal before the candidate applies', 'By phone', 'At the front desk'], 1, 'Submit candidate details through the HR portal before the candidate applies。', '细节题'],
+]);
+
+addPassage7('PS7E-29', "Solar Energy Information Session. Curious about installing solar panels on your home? Join our free information session on Thursday, June 20, at 6:30 p.m. at the Westside Community Center. Experts will explain how solar panels work, typical installation costs, and available government rebates. Attendees will receive a personalized savings estimate. Refreshments will be provided.", [
+  ['What is the session about?', ['Home solar panel installation', 'Electric vehicle charging', 'Energy-efficient windows', 'Home insulation'], 0, 'installing solar panels on your home。', '主旨题'],
+  ['What will attendees receive?', ['A free solar panel', 'A personalized savings estimate', 'A government rebate form', 'A toolkit'], 1, 'Attendees will receive a personalized savings estimate。', '细节题'],
+  ['When is the session?', ['Thursday, June 20, at 6:30 p.m.', 'Saturday, June 20, at 6:30 a.m.', 'Thursday, May 20, at 6:30 p.m.', 'Friday, June 21, at 7 p.m.'], 0, 'on Thursday, June 20, at 6:30 p.m.。', '细节题'],
+]);
+
+addPassage7('PS7E-30', "Baggage Storage Service: Traveling before check-in? Store your luggage at our airport counter in Terminal 1, near Gate A. Rates are $6 per item for up to four hours and $10 per item for up to 24 hours. Oversized items such as bicycles and surfboards are accepted for an additional fee. Present your boarding pass to receive a 10% discount.", [
+  ['Where is the luggage storage counter?', ['Terminal 2, Gate B', 'Terminal 1, near Gate A', 'Outside the airport', 'At the train station'], 1, 'our airport counter in Terminal 1, near Gate A。', '细节题'],
+  ['How much does one item cost for up to four hours?', ['$4', '$6', '$10', '$12'], 1, '$6 per item for up to four hours。', '细节题'],
+  ['How can travelers get a discount?', ['By paying in cash', 'By presenting a boarding pass', 'By storing three items', 'By booking online'], 1, 'Present your boarding pass to receive a 10% discount。', '细节题'],
+]);
+
+addPassage7('PS7E-31', "Library Book Drive: The Oakridge Public Library is collecting gently used books for its annual book sale. Donations of fiction, children's books, and cookbooks are welcome. Textbooks older than five years and magazines cannot be accepted. Please bring donations to the main desk during regular library hours. All proceeds from the sale will support the library's summer reading program.", [
+  ['What is the purpose of the notice?', ['To advertise a book sale', 'To collect book donations', 'To announce new library hours', 'To recruit volunteers'], 1, 'is collecting gently used books for its annual book sale。', '主旨题'],
+  ['Which items cannot be donated?', ['Children\'s books', 'Cookbooks', 'Old textbooks and magazines', 'Fiction'], 2, 'Textbooks older than five years and magazines cannot be accepted。', '细节题'],
+  ['What will the sale proceeds support?', ['Building repairs', 'The summer reading program', 'New computers', 'Staff salaries'], 1, 'support the library\'s summer reading program。', '细节题'],
+]);
+
+addPassage7('PS7E-32', "Factory Open Day: Ever wondered how our products are made? Northstar Foods invites the public to tour its processing facility on Saturday, August 10, from 10 a.m. to 4 p.m. Tours leave every 30 minutes and last about 45 minutes. Visitors must wear closed-toe shoes and hairnets, which will be provided. Children under 12 must be accompanied by an adult. Free samples will be available at the end of each tour.", [
+  ['How often do tours leave?', ['Every 15 minutes', 'Every 30 minutes', 'Every hour', 'Twice a day'], 1, 'Tours leave every 30 minutes。', '细节题'],
+  ['What will be provided to visitors?', ['Safety goggles', 'Closed-toe shoes and hairnets', 'Protective gloves', 'Free lunch'], 1, 'closed-toe shoes and hairnets, which will be provided。', '细节题'],
+  ['What rule applies to children under 12?', ['They cannot enter', 'They must be accompanied by an adult', 'They need a special ticket', 'They join a separate tour'], 1, 'Children under 12 must be accompanied by an adult。', '细节题'],
+]);
+
+addPassage7('PS7E-33', "Team Building Retreat: All sales staff are invited to a one-day team building retreat on Friday, September 13, at Pine Lake Resort. Activities include a ropes course, a cooking challenge, and a lakeside discussion. Transportation will depart from the office at 8 a.m. and return by 6 p.m. Please wear casual clothing and athletic shoes. Lunch is provided; bring a jacket in case of cool weather.", [
+  ['Where is the retreat held?', ['At the office', 'At Pine Lake Resort', 'At a city park', 'At a downtown hotel'], 1, 'at Pine Lake Resort。', '细节题'],
+  ['Which activity is NOT mentioned?', ['A ropes course', 'A cooking challenge', 'A lakeside discussion', 'A kayak race'], 3, '文中仅提到 ropes course、cooking challenge 和 lakeside discussion。', '细节题'],
+  ['What should participants bring?', ['Athletic shoes and a jacket', 'A laptop', 'Their own lunch', 'A sleeping bag'], 0, 'wear casual clothing and athletic shoes ... bring a jacket。', '细节题'],
+]);
+
+addPassage7('PS7E-34', "Tax Filing Reminder: The deadline to submit your annual income tax return is April 30. Returns submitted electronically before midnight on that date are considered on time. Penalties and interest apply to late filings. If you are unable to pay the full amount by the deadline, you may request an installment plan through the tax office website. Free assistance is available at community centers on weekends.", [
+  ['What is the filing deadline?', ['April 15', 'April 30', 'May 1', 'June 30'], 1, 'The deadline ... is April 30。', '细节题'],
+  ['What happens if a return is late?', ['Nothing', 'Penalties and interest apply', 'The return is rejected', 'An extension is automatic'], 1, 'Penalties and interest apply to late filings。', '细节题'],
+  ['What can taxpayers do if they cannot pay in full?', ['Ignore the notice', 'Request an installment plan', 'File next year', 'Pay double next month'], 1, 'you may request an installment plan。', '细节题'],
+]);
+
+addPassage7('PS7E-35', "Water Conservation Notice: Due to unusually low rainfall this summer, the city has asked residents to reduce outdoor water use by 20 percent. Lawn watering is permitted only between 6 a.m. and 9 a.m. and between 7 p.m. and 10 p.m. on odd-numbered days. Car washing at home should be limited to once a week. Violations may result in a $100 fine.", [
+  ['Why is the city asking residents to conserve water?', ['Low rainfall', 'A broken water main', 'High water bills', 'Construction work'], 0, 'Due to unusually low rainfall this summer。', '细节题'],
+  ['When may residents water their lawns?', ['At any time', 'Mornings and evenings on odd-numbered days', 'Only on weekends', 'Only at noon'], 1, 'permitted only between 6 a.m. and 9 a.m. and between 7 p.m. and 10 p.m. on odd-numbered days。', '细节题'],
+  ['What is the possible penalty for violations?', ['A warning', 'A $100 fine', 'Water shutoff', 'A public notice'], 1, 'Violations may result in a $100 fine。', '细节题'],
+]);
+
+addPassage7('PS7E-36', "Office Furniture Clearance Sale: As we prepare to move to our new headquarters, all remaining office furniture in our warehouse must go. Desks, chairs, filing cabinets, and bookshelves are available at up to 60 percent off. The sale is open to the public on Saturday, July 20, from 9 a.m. to 3 p.m. at 45 Industrial Road. Cash and major credit cards are accepted. All items are sold as is.", [
+  ['Why is the company holding the sale?', ['It is closing down', 'It is moving to a new headquarters', 'It is upgrading its products', 'It received new stock'], 1, 'As we prepare to move to our new headquarters。', '主旨题'],
+  ['What is the maximum discount?', ['20 percent', '40 percent', '60 percent', '80 percent'], 2, 'available at up to 60 percent off。', '细节题'],
+  ['What should buyers know about the items?', ['They come with a warranty', 'They are sold as is', 'They can be delivered free', 'They must be reserved in advance'], 1, 'All items are sold as is。', '细节题'],
+]);
+
+// ---------- 组卷：5 套试卷按整块切分题库，任意两套题目互不重复 ----------
+const allP5 = QUESTION_BANK[5].map(q => q.id);
+const allP6 = QUESTION_BANK[6].map(q => q.id);
+const allP7 = QUESTION_BANK[7].map(q => q.id);
+const PER_PAPER = { 5: 30, 6: 16, 7: 54 };
+
+const PAPER_META = [
+  { id: 'EX-2022', label: '2022 仿真卷', year: 2022 },
+  { id: 'EX-2023', label: '2023 仿真卷', year: 2023 },
+  { id: 'EX-2024', label: '2024 仿真卷', year: 2024 },
+  { id: 'RE-2025A', label: '2025 真题卷 · 第一套', year: 2025 },
+  { id: 'RE-2025B', label: '2025 真题卷 · 第二套', year: 2025 },
 ];
+
+export const MOCK_PAPERS = PAPER_META.map((meta, i) => ({
+  ...meta,
+  sections: {
+    5: allP5.slice(i * PER_PAPER[5], (i + 1) * PER_PAPER[5]),
+    6: allP6.slice(i * PER_PAPER[6], (i + 1) * PER_PAPER[6]),
+    7: allP7.slice(i * PER_PAPER[7], (i + 1) * PER_PAPER[7]),
+  },
+}));

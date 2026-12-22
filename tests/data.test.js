@@ -51,3 +51,31 @@ test('短文 passage 结构正确，Part6/7 题引用的 passage 存在', () => 
     if (q.passageId) assert.ok(pids.has(q.passageId), `题 ${q.id} 引用了不存在的短文 ${q.passageId}`);
   }
 });
+
+test('5 套试卷题目互不重复，题库恰被完整覆盖', () => {
+  const owner = new Map();
+  for (const paper of MOCK_PAPERS) {
+    const ids = [5, 6, 7].flatMap(part => paper.sections[part]);
+    assert.equal(new Set(ids).size, 100, `${paper.label} 卷内不能有重复题`);
+    for (const qid of ids) {
+      assert.ok(!owner.has(qid), `${qid} 同时出现在 ${owner.get(qid)} 与 ${paper.label}`);
+      owner.set(qid, paper.label);
+    }
+  }
+  assert.equal(owner.size, ALL_QUESTIONS.length, '题库所有题目都应被某套试卷使用');
+});
+
+test('每套试卷的 Part6/Part7 短文均完整成组', () => {
+  for (const paper of MOCK_PAPERS) {
+    for (const part of [6, 7]) {
+      const need = part === 6 ? 4 : 3;
+      const counts = {};
+      for (const q of QUESTION_BANK[part]) {
+        if (paper.sections[part].includes(q.id)) counts[q.passageId] = (counts[q.passageId] || 0) + 1;
+      }
+      const vals = Object.values(counts);
+      assert.ok(vals.length > 0, `${paper.label} Part${part} 缺短文`);
+      assert.ok(vals.every(c => c === need), `${paper.label} Part${part} 存在不完整短文`);
+    }
+  }
+});

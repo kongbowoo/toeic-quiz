@@ -311,7 +311,7 @@ onUnload(() => clearTimer());
     <view v-if="stage === 'setup'">
       <view class="head">
         <view class="head-title">{{ paperId ? paperTitle : '随机模考' }}</view>
-        <view class="head-sub">{{ paperId ? '仿真卷 100 题，全真模拟考试节奏' : '系统随机抽取 100 题，全真模拟考试节奏' }}</view>
+        <view class="head-sub">{{ paperId ? '本卷 100 题，全真模拟考试节奏' : '系统随机抽取 100 题，全真模拟考试节奏' }}</view>
       </view>
       <view class="info-grid">
         <view class="info-card blue"><view class="info-num">100</view><view class="info-label">题目数量</view></view>

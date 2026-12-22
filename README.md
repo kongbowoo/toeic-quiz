@@ -60,7 +60,7 @@ npm test                   # 运行逻辑层单元测试（48 项）
 ```
 src/
   common/           # 纯逻辑层（可直接 Node 测试）
-    data.js         # 题库：Part5/6/7 + 3 套仿真卷
+    data.js         # 题库：Part5/6/7（500 题）+ 5 套互不重复的试卷（3 仿真 + 2 真题）
     scoring.js      # 评分与托业分数换算
     exam.js         # 组卷与抽题
     exam-state.js   # 考试会话状态机
