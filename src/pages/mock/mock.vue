@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { onLoad, onUnload } from '@dcloudio/uni-app';
 import { createExamEngine } from '../../common/exam-engine.js';
-import { createStore } from '../../common/storage.js';
+import { getStore } from '../../common/store-factory.js';
 import { buildRandomPaper, buildPaper, getPassageById } from '../../common/exam.js';
 
 const EXAM_SECONDS = 75 * 60;
@@ -12,7 +12,7 @@ const secondsLeft = ref(EXAM_SECONDS);
 const result = ref(null);
 const paperId = ref('');
 const paperTitle = ref('随机模考');
-const store = createStore();
+const store = getStore();
 let timer = null;
 let deadline = 0;
 

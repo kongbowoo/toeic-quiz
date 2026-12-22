@@ -5,6 +5,10 @@
       "style": { "navigationBarTitleText": "学习仪表盘", "enablePullDownRefresh": false }
     },
     {
+      "path": "pages/login/login",
+      "style": { "navigationBarTitleText": "跨设备同步", "enablePullDownRefresh": false }
+    },
+    {
       "path": "pages/practice/practice",
       "style": { "navigationBarTitleText": "专项练习", "enablePullDownRefresh": false }
     },

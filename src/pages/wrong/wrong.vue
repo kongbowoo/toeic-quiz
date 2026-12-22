@@ -1,10 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import { createStore } from '../../common/storage.js';
+import { getStore } from '../../common/store-factory.js';
 import { getWrongQuestions } from '../../common/stats.js';
 
-const store = createStore();
+const store = getStore();
 const questions = ref([]);
 const activeFilter = ref('all');
 const topics = ref([]);

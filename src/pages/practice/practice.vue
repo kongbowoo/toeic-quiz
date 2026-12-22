@@ -1,10 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import { createStore } from '../../common/storage.js';
+import { getStore } from '../../common/store-factory.js';
 import { buildPractice, getPassageById, getQuestionById } from '../../common/exam.js';
 
-const store = createStore();
+const store = getStore();
 const SESSION = 'practice';
 const part = ref(5);
 const questions = ref([]);

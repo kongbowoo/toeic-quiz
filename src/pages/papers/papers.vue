@@ -1,11 +1,11 @@
 <script setup>
 import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import { createStore } from '../../common/storage.js';
+import { getStore } from '../../common/store-factory.js';
 import { MOCK_PAPERS } from '../../common/data.js';
 import { buildPaper } from '../../common/exam.js';
 
-const store = createStore();
+const store = getStore();
 const list = ref([]);
 const curveVisible = ref({});
 const curvePoints = ref({});

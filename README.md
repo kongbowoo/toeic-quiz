@@ -5,8 +5,8 @@
 ## 项目信息
 
 - 微信小程序 AppID：`wx0581dd0dc872b178`（已配置在 `src/manifest.json`）
-- 功能模块：首页仪表盘、专项练习（Part 5/6/7）、随机模考、往年试卷模考、错题本
-- 数据持久化：`uni.setStorageSync`，全部保存在本地，无需后端
+- 功能模块：首页仪表盘、专项练习（Part 5/6/7）、随机模考、往年试卷模考、错题本、跨设备同步
+- 数据持久化：两端均本地存储；H5 登录后可把答题进度、错题本、模考成绩与进行中的答题状态同步到云端
 
 ## 一、导入微信开发者工具（发布小程序）
 
@@ -35,13 +35,22 @@ npm run build:h5    # 构建，产物在 dist/build/h5
 
 更新线上版本：重新构建后用同样命令上传即可；CDN 有数分钟缓存，可在 URL 后加随机参数（`?v=时间戳`）强制刷新。
 
+### 跨设备同步（H5）
+
+- 在首页点「登录以跨设备同步学习进度」，用用户名（3-32 位字母/数字/下划线）和密码（至少 8 位）注册或登录；小程序端仍为本地存储
+- 登录后本地变更防抖 1.5 秒推送云端；进入首页/重新登录时拉取云端覆盖本地
+- 云端接口：`POST https://smooth-lamprey-d2gzjz5dpaacb15f4-1566805843.ap-shanghai.app.tcloudbase.com/api`，请求体用 `action` 分发：`register` / `login` / `getProgress` / `setProgress`
+- 云函数：`cloudfunctions/toeicApi`（Nodejs24.11），网关路由 `/api`，`upstreamResourceType=SCF`、`auth=false`
+- PostgreSQL 表：`toeic_users`（账号）、`toeic_progress`（进度）；迁移 SQL 在 `cloudbase/migrations/`
+- 密码用 scrypt 加盐哈希；登录令牌为云函数私钥 HMAC 签名，不落库。这是个人学习站，不是高安全场景，请勿复用密码
+
 ## 三、日常开发
 
 ```bash
 npm install                # 安装依赖
 npm run dev:mp-weixin      # 开发模式（微信端）
 npm run build:mp-weixin    # 构建微信端
-npm test                   # 运行逻辑层单元测试（35 项）
+npm test                   # 运行逻辑层单元测试（42 项）
 ```
 
 ## 四、项目结构
@@ -54,11 +63,18 @@ src/
     exam.js         # 组卷与抽题
     exam-state.js   # 考试会话状态机
     exam-engine.js  # 考试引擎（随机卷/往年卷共用）
-    storage.js      # 存储适配层（uni API）
+    storage.js      # 存储适配层（uni API + 变更钩子）
+    cloud-config.js # 云端接口地址
+    cloud.js        # H5 账号与进度请求
+    sync.js         # H5 防抖推送 / 拉取覆盖
+    store-factory.js# 双端 store 入口
     stats.js        # 学习统计
-  pages/            # 五大页面（Vue SFC）
+  pages/            # 六大页面（Vue SFC，含登录页）
   pages.json        # 路由 + tabBar 配置
   manifest.json     # AppID 与各端配置
+cloudfunctions/
+  toeicApi/         # 账号 + 进度同步云函数
+cloudbase/migrations/ # PostgreSQL 迁移记录
 tests/              # Node 单元测试
 ```
 

@@ -24,7 +24,7 @@ function parse(raw, fallback) {
   }
 }
 
-export function createStore(injected = null) {
+export function createStore(injected = null, onChange = null) {
   // 有注入 api 时走注入路径（Node 测试）；否则走 uni 字面调用（运行时）
   const useInjected = injected !== null;
 
@@ -36,6 +36,7 @@ export function createStore(injected = null) {
     const json = JSON.stringify(value);
     if (useInjected) injected.setStorageSync(key, json);
     else uni.setStorageSync(key, json);
+    if (onChange) onChange();
   }
   function remove(key) {
     if (useInjected) injected.removeStorageSync(key);
@@ -80,6 +81,7 @@ export function createStore(injected = null) {
     clearSession(name) {
       if (!Object.prototype.hasOwnProperty.call(SESSION_KEYS, name)) return;
       try { remove(SESSION_KEYS[name]); } catch { /* ignore */ }
+      if (onChange) onChange();
     },
     clearAll() {
       Object.values(KEYS).concat(Object.values(SESSION_KEYS)).forEach(k => {
