@@ -32,8 +32,8 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#f1f5f9",
-    "app-plus": { "background": "#f1f5f9" }
+    "backgroundColor": "#f5f2ea",
+    "app-plus": { "background": "#f5f2ea" }
   },
   "tabBar": {
     "color": "#94a3b8",

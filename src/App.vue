@@ -9,9 +9,9 @@
 <style>
 /* 全局样式：与 H5 版设计语言一致 */
 page {
-  background-color: #f1f5f9;
+  background-color: #f5f2ea;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: #1e293b;
+  color: #1f1b16;
   line-height: 1.6;
 
   /* 错题 / 单词页共用的「纸感」设计令牌（对比度均实测 ≥ 4.5:1） */
@@ -33,14 +33,14 @@ page {
 /* #ifdef H5 */
 /* PC 宽屏：内容限宽居中，避免移动端布局被拉伸到整屏 */
 @media (min-width: 768px) {
-  html, body { background: #e2e8f0; }
+  html, body { background: #e7e2d6; }
   uni-app {
     display: block;
     max-width: 960px;
     min-height: 100vh;
     margin: 0 auto;
-    background: #f1f5f9;
-    box-shadow: 0 0 60px rgba(15, 23, 42, .12);
+    background: #f5f2ea;
+    box-shadow: 0 0 60px rgba(31, 27, 22, .12);
   }
   .uni-tabbar {
     left: 50% !important;
