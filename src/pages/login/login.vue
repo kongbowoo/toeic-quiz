@@ -91,7 +91,8 @@ async function submit() {
 .tab.active { background: #fff; color: #2563eb; font-weight: 700; box-shadow: 0 2rpx 8rpx rgba(15,23,42,.08); }
 .field { margin-bottom: 24rpx; }
 .label { display: block; font-size: 26rpx; color: #475569; margin-bottom: 12rpx; font-weight: 600; }
-.input { width: 100%; box-sizing: border-box; border: 2rpx solid #e2e8f0; border-radius: 12rpx; padding: 20rpx; font-size: 28rpx; }
+/* uni-input 内部输入框高度依赖宿主的确定高度，必须显式给出 height */
+.input { display: block; width: 100%; height: 88rpx; box-sizing: border-box; border: 2rpx solid #e2e8f0; border-radius: 12rpx; padding: 0 20rpx; font-size: 28rpx; }
 .error { display: block; color: #dc2626; font-size: 26rpx; margin-bottom: 16rpx; }
 .btn-primary { width: 100%; background: #2563eb; color: #fff; font-size: 30rpx; font-weight: 600; border-radius: 14rpx; padding: 22rpx; margin-top: 8rpx; }
 .btn-primary[disabled] { opacity: .5; }
