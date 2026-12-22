@@ -1,5 +1,10 @@
 <script setup>
 // 应用根容器，页面由 pages.json 路由渲染
+// #ifdef H5
+import { onLaunch } from '@dcloudio/uni-app';
+import { resumePendingSync } from './common/sync.js';
+onLaunch(() => { resumePendingSync(); });
+// #endif
 </script>
 
 <template>

@@ -39,7 +39,7 @@ export function createStore(injected = null, onChange = null) {
     const json = JSON.stringify(value);
     if (useInjected) injected.setStorageSync(key, json);
     else uni.setStorageSync(key, json);
-    if (onChange) onChange();
+    if (onChange) onChange(key);
   }
   function remove(key) {
     if (useInjected) injected.removeStorageSync(key);
@@ -98,7 +98,7 @@ export function createStore(injected = null, onChange = null) {
     clearSession(name) {
       if (!Object.prototype.hasOwnProperty.call(SESSION_KEYS, name)) return;
       try { remove(SESSION_KEYS[name]); } catch { /* ignore */ }
-      if (onChange) onChange();
+      if (onChange) onChange(SESSION_KEYS[name]);
     },
     clearAll() {
       Object.values(KEYS).concat(Object.values(SESSION_KEYS)).forEach(k => {

@@ -1,10 +1,10 @@
 // 统一 store 入口：H5 登录后自动同步云端，小程序保持本地存储。
 // #ifdef H5
 import { createStore } from './storage.js';
-import { scheduleSync } from './sync.js';
+import { scheduleSync, markLocalChange } from './sync.js';
 let _h5Store = null;
 export function getStore() {
-  if (!_h5Store) _h5Store = createStore(null, () => scheduleSync());
+  if (!_h5Store) _h5Store = createStore(null, (key) => { markLocalChange(key); scheduleSync(); });
   return _h5Store;
 }
 // #endif
