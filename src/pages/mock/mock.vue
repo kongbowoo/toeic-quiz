@@ -15,6 +15,36 @@ const paperTitle = ref('随机模考');
 const store = getStore();
 let timer = null;
 let deadline = 0;
+let examSeed = null;
+
+// #ifdef H5
+// 作答状态同步到地址栏：本地存储被清理时刷新仍可恢复整场考试
+function syncUrl() {
+  if (typeof window === 'undefined' || !window.history || !engine.value) return;
+  try {
+    const st = engine.value.snapshot();
+    const params = new URLSearchParams();
+    if (paperId.value) params.set('paper', paperId.value);
+    if (Number.isInteger(examSeed)) params.set('seed', String(examSeed));
+    params.set('cur', String(st.current));
+    params.set('ans', st.answers.map(a => (a === null ? '-' : String(a))).join(''));
+    if (st.flags.size) params.set('fl', Array.from(st.flags).sort((a, b) => a - b).join(','));
+    if (Number.isFinite(deadline)) params.set('dl', String(deadline));
+    if (st.submitted) params.set('sub', '1');
+    const url = new URL(window.location.href);
+    url.hash = `#/pages/mock/mock?${params.toString()}`;
+    window.history.replaceState(null, '', url.toString());
+  } catch { /* ignore */ }
+}
+function clearUrlState() {
+  if (typeof window === 'undefined' || !window.history) return;
+  try {
+    const url = new URL(window.location.href);
+    url.hash = paperId.value ? `#/pages/mock/mock?paper=${paperId.value}` : '#/pages/mock/mock';
+    window.history.replaceState(null, '', url.toString());
+  } catch { /* ignore */ }
+}
+// #endif
 
 // state 用 ref 持有引擎快照；每次操作后整体替换引用，确保 Vue 响应式更新
 const state = ref(null);
@@ -63,6 +93,7 @@ function restore() {
     pid = 'RANDOM';
   }
   if (!idsMatch(built.questions, saved.questionIds)) return false;
+  examSeed = seed;
   engine.value = createExamEngine(built.questions, {
     store,
     paperId: pid,
@@ -72,6 +103,51 @@ function restore() {
   });
   paperTitle.value = saved.title || built.label;
   deadline = Number.isFinite(saved.deadline) ? saved.deadline : Date.now() + EXAM_SECONDS * 1000;
+  enterExam();
+  return true;
+}
+
+// 从地址栏参数恢复进行中的考试（本地会话丢失时的兜底）
+function restoreFromUrl(options) {
+  if (!options || options.ans === undefined || options.cur === undefined) return false;
+  if (options.sub === '1') return false; // 成绩报告依赖本地会话，无法仅凭 URL 重建
+  const ansStr = String(options.ans);
+  const cur = Number(options.cur);
+  if (!Number.isInteger(cur)) return false;
+  let built;
+  let seed = null;
+  let pid = '';
+  if (paperId.value) {
+    built = buildPaper(paperId.value);
+    if (!built) return false;
+    pid = paperId.value;
+  } else {
+    const s = Number(options.seed);
+    if (!options.seed || !Number.isInteger(s)) return false;
+    seed = s;
+    built = buildRandomPaper(seed);
+    pid = 'RANDOM';
+  }
+  if (ansStr.length !== built.questions.length) return false;
+  const answers = ansStr.split('').map(ch => (ch >= '0' && ch <= '3' ? Number(ch) : null));
+  const flags = String(options.fl || '').split(',').map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < built.questions.length);
+  const restored = {
+    current: Math.max(0, Math.min(cur, built.questions.length - 1)),
+    answers,
+    flags,
+    submitted: false,
+  };
+  examSeed = seed;
+  engine.value = createExamEngine(built.questions, {
+    store,
+    paperId: pid,
+    title: paperId.value ? (paperTitle.value || built.label) : built.label,
+    seed,
+    restored,
+  });
+  paperTitle.value = paperId.value ? (paperTitle.value || built.label) : built.label;
+  const dl = Number(options.dl);
+  deadline = Number.isFinite(dl) && dl > 0 ? dl : Date.now() + EXAM_SECONDS * 1000;
   enterExam();
   return true;
 }
@@ -87,6 +163,9 @@ function enterExam() {
   }
   stage.value = 'exam';
   engine.value.persist({ deadline });
+  // #ifdef H5
+  syncUrl();
+  // #endif
   timer = setInterval(tick, 1000);
   tick(); // 已超时则立即交卷
 }
@@ -101,6 +180,7 @@ function start() {
     seed = Date.now() % 100000;
     built = buildRandomPaper(seed);
   }
+  examSeed = seed;
   engine.value = createExamEngine(built.questions, {
     store,
     paperId: paperId.value || 'RANDOM',
@@ -123,7 +203,9 @@ onLoad((options) => {
       uni.showToast({ title: '试卷不存在', icon: 'none' });
     }
   }
-  if (!restore() && paperId.value) start(); // 往年卷直接进入考试
+  if (restore()) return;
+  if (restoreFromUrl(options)) return;
+  if (paperId.value) start(); // 往年卷直接进入考试
 });
 
 function tick() {
@@ -136,11 +218,40 @@ function select(i) {
   if (!engine.value) return;
   engine.value.answer(state.value.current, i);
   refreshState();
+  // #ifdef H5
+  syncUrl();
+  // #endif
 }
-function goTo(i) { engine.value?.goTo(i); refreshState(); }
-function prev() { if (engine.value) { engine.value.goTo(state.value.current - 1); refreshState(); } }
-function next() { if (engine.value) { engine.value.goTo(state.value.current + 1); refreshState(); } }
-function toggleFlag() { if (engine.value) { engine.value.toggleFlag(state.value.current); refreshState(); } }
+function goTo(i) {
+  engine.value?.goTo(i); refreshState();
+  // #ifdef H5
+  syncUrl();
+  // #endif
+}
+function prev() {
+  if (engine.value) {
+    engine.value.goTo(state.value.current - 1); refreshState();
+    // #ifdef H5
+    syncUrl();
+    // #endif
+  }
+}
+function next() {
+  if (engine.value) {
+    engine.value.goTo(state.value.current + 1); refreshState();
+    // #ifdef H5
+    syncUrl();
+    // #endif
+  }
+}
+function toggleFlag() {
+  if (engine.value) {
+    engine.value.toggleFlag(state.value.current); refreshState();
+    // #ifdef H5
+    syncUrl();
+    // #endif
+  }
+}
 
 function submitExam() {
   if (!engine.value || engine.value.state.submitted) return;
@@ -148,6 +259,9 @@ function submitExam() {
   const duration = EXAM_SECONDS - secondsLeft.value;
   result.value = engine.value.submit(duration, { deadline });
   stage.value = 'result';
+  // #ifdef H5
+  syncUrl();
+  // #endif
 }
 function confirmSubmit() {
   uni.showModal({
@@ -162,7 +276,11 @@ function resetExam() {
   engine.value = null;
   state.value = null;
   result.value = null;
+  examSeed = null;
   stage.value = 'setup';
+  // #ifdef H5
+  clearUrlState();
+  // #endif
 }
 function leaveExam() {
   if (engine.value && !engine.value.state.submitted) {

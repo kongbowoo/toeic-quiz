@@ -1,10 +1,11 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { onShow, onLoad } from '@dcloudio/uni-app';
 import { getStore } from '../../common/store-factory.js';
 import { getCategories, getWords, buildQuiz, gradeQuiz } from '../../common/words.js';
 
 const store = getStore();
+const SESSION = 'wordsSession';
 const mode = ref('list'); // list | study | quiz
 const categories = ref([]);
 const progress = ref({});
@@ -20,7 +21,139 @@ const currentWord = computed(() => words.value[index.value] || null);
 const quiz = ref([]);
 const answers = ref([]);
 const quizResult = ref(null);
+const quizSeed = ref(0);
 const LEVELS = ['A', 'B', 'C', 'D'];
+
+// #ifdef H5
+// 学习/考核状态同步到地址栏：本地存储被清理时刷新也能恢复
+function syncWordsUrl() {
+  if (typeof window === 'undefined' || !window.history) return;
+  try {
+    const params = new URLSearchParams();
+    if (mode.value === 'study') {
+      params.set('cat', activeCategory.value);
+      params.set('mode', 'study');
+      params.set('idx', String(index.value));
+      params.set('rev', revealed.value ? '1' : '0');
+    } else if (mode.value === 'quiz') {
+      params.set('cat', activeCategory.value);
+      params.set('mode', 'quiz');
+      params.set('seed', String(quizSeed.value));
+      params.set('ans', answers.value.map(a => (a === null ? '-' : String(a))).join(''));
+      if (quizResult.value) params.set('done', '1');
+    }
+    const url = new URL(window.location.href);
+    url.hash = params.toString() ? `#/pages/words/words?${params.toString()}` : '#/pages/words/words';
+    window.history.replaceState(null, '', url.toString());
+  } catch { /* ignore */ }
+}
+// #endif
+
+function saveWordsSession() {
+  if (mode.value === 'list') {
+    store.clearSession(SESSION);
+  } else if (mode.value === 'study') {
+    store.setSession(SESSION, {
+      mode: 'study',
+      categoryId: activeCategory.value,
+      categoryName: activeName.value,
+      index: index.value,
+      revealed: revealed.value,
+    });
+  } else if (mode.value === 'quiz') {
+    store.setSession(SESSION, {
+      mode: 'quiz',
+      categoryId: activeCategory.value,
+      categoryName: activeName.value,
+      seed: quizSeed.value,
+      quiz: quiz.value,
+      answers: answers.value,
+      result: quizResult.value,
+    });
+  }
+  // #ifdef H5
+  syncWordsUrl();
+  // #endif
+}
+
+function applyWordsSession(s) {
+  if (!s || !s.mode) return false;
+  const cat = getCategories().find(c => c.id === s.categoryId);
+  if (!cat) return false;
+  if (s.mode === 'study') {
+    const list = getWords(s.categoryId);
+    if (!list.length) return false;
+    activeCategory.value = s.categoryId;
+    activeName.value = s.categoryName || cat.name;
+    words.value = list;
+    const idx = Number(s.index);
+    index.value = Number.isInteger(idx) ? Math.max(0, Math.min(idx, list.length - 1)) : 0;
+    revealed.value = s.revealed === true;
+    mode.value = 'study';
+    return true;
+  }
+  if (s.mode === 'quiz') {
+    if (!Array.isArray(s.quiz) || !s.quiz.length) return false;
+    activeCategory.value = s.categoryId;
+    activeName.value = s.categoryName || cat.name;
+    quiz.value = s.quiz;
+    answers.value = Array.isArray(s.answers) && s.answers.length === s.quiz.length ? s.answers.slice() : s.quiz.map(() => null);
+    quizResult.value = s.result || null;
+    quizSeed.value = Number.isInteger(s.seed) ? s.seed : 0;
+    mode.value = 'quiz';
+    return true;
+  }
+  return false;
+}
+
+function restoreFromWordsUrl(options) {
+  if (!options || !options.mode || !options.cat) return false;
+  const cat = getCategories().find(c => c.id === options.cat);
+  if (!cat) return false;
+  if (options.mode === 'study') {
+    const list = getWords(options.cat);
+    if (!list.length) return false;
+    activeCategory.value = options.cat;
+    activeName.value = cat.name;
+    words.value = list;
+    const idx = Number(options.idx);
+    index.value = Number.isInteger(idx) ? Math.max(0, Math.min(idx, list.length - 1)) : 0;
+    revealed.value = options.rev === '1';
+    mode.value = 'study';
+    return true;
+  }
+  if (options.mode === 'quiz') {
+    const seed = Number(options.seed);
+    if (!Number.isInteger(seed)) return false;
+    const q = buildQuiz(options.cat, seed);
+    if (!q.length) return false;
+    const ansStr = String(options.ans || '');
+    if (ansStr.length !== q.length) return false;
+    const ans = ansStr.split('').map(ch => (ch >= '0' && ch <= '3' ? Number(ch) : null));
+    activeCategory.value = options.cat;
+    activeName.value = cat.name;
+    quiz.value = q;
+    answers.value = ans;
+    quizSeed.value = seed;
+    quizResult.value = options.done === '1' ? gradeQuiz(q, ans) : null;
+    mode.value = 'quiz';
+    return true;
+  }
+  return false;
+}
+
+onLoad((options) => {
+  const saved = store.getSession(SESSION);
+  if (applyWordsSession(saved)) {
+    // #ifdef H5
+    syncWordsUrl();
+    // #endif
+    return;
+  }
+  if (restoreFromWordsUrl(options)) {
+    saveWordsSession();
+  }
+});
 
 // 例句格式为「英文 —— 中文」，拆成两行排版，阅读更轻松
 const exampleParts = computed(() => {
@@ -86,7 +219,12 @@ function startStudy(id) {
   index.value = 0;
   revealed.value = false;
   mode.value = 'study';
+  saveWordsSession();
   toTop();
+}
+function toggleReveal() {
+  revealed.value = !revealed.value;
+  saveWordsSession();
 }
 function mark(status) {
   const w = currentWord.value;
@@ -99,6 +237,7 @@ function mark(status) {
   } else {
     index.value++;
     revealed.value = false;
+    saveWordsSession();
   }
 }
 
@@ -107,10 +246,12 @@ function startQuiz(id) {
   if (!cat) return;
   activeCategory.value = id;
   activeName.value = cat.name;
-  quiz.value = buildQuiz(id, Date.now() % 100000);
+  quizSeed.value = Date.now() % 100000;
+  quiz.value = buildQuiz(id, quizSeed.value);
   answers.value = quiz.value.map(() => null);
   quizResult.value = null;
   mode.value = 'quiz';
+  saveWordsSession();
   toTop();
 }
 function choose(qi, oi) {
@@ -118,6 +259,7 @@ function choose(qi, oi) {
   const next = answers.value.slice();
   next[qi] = oi;
   answers.value = next;
+  saveWordsSession();
 }
 function submitQuiz() {
   if (answers.value.some(a => a === null)) {
@@ -134,10 +276,12 @@ function submitQuiz() {
     ts: Date.now(),
   });
   history.value = store.getWordQuizHistory().slice(-5).reverse();
+  saveWordsSession();
   toTop();
 }
 function backToList() {
   mode.value = 'list';
+  saveWordsSession();
   refresh();
   toTop();
 }
@@ -203,7 +347,7 @@ function backToList() {
         <view class="study-fill" :style="{ width: ((index + 1) / words.length * 100) + '%' }"></view>
       </view>
 
-      <view class="word-card" :class="{ revealed }" @tap="revealed = !revealed">
+      <view class="word-card" :class="{ revealed }" @tap="toggleReveal">
         <view class="word-status" v-if="statusOf(currentWord.id)" :class="'s' + statusOf(currentWord.id)">
           <text class="status-dot"></text>{{ ['', '需复习', '模糊', '已掌握'][statusOf(currentWord.id)] }}
         </view>

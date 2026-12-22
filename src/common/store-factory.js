@@ -4,7 +4,7 @@ import { createStore } from './storage.js';
 import { scheduleSync, markLocalChange } from './sync.js';
 let _h5Store = null;
 export function getStore() {
-  if (!_h5Store) _h5Store = createStore(null, (key) => { markLocalChange(key); scheduleSync(); });
+  if (!_h5Store) _h5Store = createStore(null, (key) => { if (markLocalChange(key)) scheduleSync(); });
   return _h5Store;
 }
 // #endif

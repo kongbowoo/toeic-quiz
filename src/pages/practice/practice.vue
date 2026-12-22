@@ -3,6 +3,10 @@ import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { getStore } from '../../common/store-factory.js';
 import { buildPractice, getPassageById, getQuestionById } from '../../common/exam.js';
+// #ifdef H5
+import { getToken } from '../../common/cloud.js';
+import { pullAndApply } from '../../common/sync.js';
+// #endif
 
 const store = getStore();
 const SESSION = 'practice';
@@ -13,8 +17,28 @@ const chosen = ref(null);
 const answered = ref(false);
 const correctCount = ref(0);
 const redoMode = ref(false);
+let touched = false;
 
 const LEVELS = ['A', 'B', 'C', 'D'];
+
+// #ifdef H5
+// 把作答状态同步到地址栏：即使本地存储被清理，刷新后也能从 URL 恢复
+function syncUrl() {
+  if (typeof window === 'undefined' || !window.history) return;
+  try {
+    const params = new URLSearchParams();
+    if (redoMode.value && questions.value[0]) params.set('id', questions.value[0].id);
+    else params.set('part', String(part.value));
+    params.set('i', String(index.value));
+    params.set('c', chosen.value === null ? '' : String(chosen.value));
+    params.set('a', answered.value ? '1' : '0');
+    params.set('n', String(correctCount.value));
+    const url = new URL(window.location.href);
+    url.hash = `#/pages/practice/practice?${params.toString()}`;
+    window.history.replaceState(null, '', url.toString());
+  } catch { /* ignore */ }
+}
+// #endif
 
 function saveProgress() {
   if (!questions.value.length) return;
@@ -27,6 +51,9 @@ function saveProgress() {
     answered: answered.value,
     correctCount: correctCount.value,
   });
+  // #ifdef H5
+  syncUrl();
+  // #endif
 }
 
 function restoreProgress() {
@@ -41,6 +68,36 @@ function restoreProgress() {
   return true;
 }
 
+function restoreFromUrl(options) {
+  if (!options || options.i === undefined) return false;
+  const i = Number(options.i);
+  if (!Number.isInteger(i) || i < 0 || i >= questions.value.length) return false;
+  const rawC = options.c;
+  const c = rawC === '' || rawC === undefined || rawC === null ? null : Number(rawC);
+  if (c !== null && (!Number.isInteger(c) || c < 0 || c > 3)) return false;
+  const a = options.a === '1' || options.a === 1 || options.a === true;
+  const n = Number(options.n);
+  index.value = i;
+  chosen.value = c;
+  answered.value = a && c !== null;
+  correctCount.value = Number.isInteger(n) && n >= 0 ? n : 0;
+  return true;
+}
+
+function restore(options) {
+  if (restoreProgress()) {
+    // #ifdef H5
+    syncUrl();
+    // #endif
+    return true;
+  }
+  if (restoreFromUrl(options)) {
+    saveProgress();
+    return true;
+  }
+  return false;
+}
+
 onLoad((options) => {
   if (options && options.id) {
     // 错题重做：单题模式
@@ -49,7 +106,7 @@ onLoad((options) => {
       redoMode.value = true;
       part.value = q.part;
       questions.value = [q];
-      if (!restoreProgress()) saveProgress();
+      restore(options);
       return;
     }
   }
@@ -59,7 +116,25 @@ onLoad((options) => {
   const preferred = urlPart || (saved && saved.mode === 'part' ? saved.part : 5);
   part.value = [5, 6, 7].includes(preferred) ? preferred : 5;
   questions.value = buildPractice(part.value);
-  if (!restoreProgress()) saveProgress();
+  if (restore(options)) return;
+  // #ifdef H5
+  if (getToken()) {
+    // 本地无进度但已登录：拉取云端进度后再恢复（直接打开练习页也能接上）
+    pullAndApply().then(() => {
+      if (touched) return;
+      const s = store.getSession(SESSION);
+      if (s && s.mode === 'part' && !urlPart && [5, 6, 7].includes(s.part) && s.part !== part.value) {
+        part.value = s.part;
+        questions.value = buildPractice(part.value);
+      }
+      if (restoreProgress()) {
+        // #ifdef H5
+        syncUrl();
+        // #endif
+      }
+    }).catch(() => {});
+  }
+  // #endif
 });
 
 const current = computed(() => questions.value[index.value]);
@@ -68,11 +143,13 @@ const isCorrect = computed(() => chosen.value === current.value?.answer);
 
 function select(i) {
   if (answered.value) return;
+  touched = true;
   chosen.value = i;
   saveProgress();
 }
 function submit() {
   if (answered.value || chosen.value === null) return;
+  touched = true;
   const q = current.value;
   const correct = chosen.value === q.answer;
   if (correct) correctCount.value++;
@@ -82,6 +159,7 @@ function submit() {
   saveProgress();
 }
 function next() {
+  touched = true;
   if (index.value + 1 >= questions.value.length) {
     if (redoMode.value) {
       store.clearSession(SESSION);
@@ -112,19 +190,12 @@ function next() {
   saveProgress();
 }
 function switchPart(p) {
+  touched = true;
   part.value = p;
   questions.value = buildPractice(p);
   index.value = 0; chosen.value = null; answered.value = false; correctCount.value = 0;
   redoMode.value = false;
   saveProgress();
-  // H5 同步 URL，避免刷新时按旧参数重建试卷
-  // #ifdef H5
-  if (typeof window !== 'undefined' && window.history) {
-    const url = new URL(window.location.href);
-    url.hash = `#/pages/practice/practice?part=${p}`;
-    window.history.replaceState(null, '', url.toString());
-  }
-  // #endif
 }
 </script>
 

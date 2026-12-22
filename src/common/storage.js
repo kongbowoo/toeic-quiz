@@ -15,6 +15,7 @@ const KEYS = {
 const SESSION_KEYS = {
   practice: 'toeic.progress.practice',
   exam: 'toeic.progress.exam',
+  wordsSession: 'toeic.progress.words',
 };
 
 function parse(raw, fallback) {

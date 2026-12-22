@@ -39,13 +39,14 @@ function writeMeta(meta) {
   try { uni.setStorageSync(META_KEY, JSON.stringify(meta)); } catch { /* ignore */ }
 }
 
-// 记录某个键的本地修改时间，供拉取时判断新旧
+// 记录某个键的本地修改时间，供拉取时判断新旧；返回是否属于需要同步的键
 export function markLocalChange(storageKey) {
   const name = KEY_TO_NAME[storageKey];
-  if (!name) return;
+  if (!name) return false;
   const meta = readMeta();
   meta[name] = Date.now();
   writeMeta(meta);
+  return true;
 }
 
 function readLocal() {
