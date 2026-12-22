@@ -6,6 +6,9 @@ const KEYS = {
   records: 'toeic.records',
   wrong: 'toeic.wrong',
   history: 'toeic.history',
+  // 单词功能独立存储，不影响原有答题记录与学习进度
+  words: 'toeic.words',
+  wordsQuiz: 'toeic.words.quiz',
 };
 
 // 进行中的答题状态：刷新/重进页面后恢复
@@ -68,6 +71,20 @@ export function createStore(injected = null, onChange = null) {
       const all = read(KEYS.history, []);
       all.push(result);
       write(KEYS.history, all);
+      return all.length;
+    },
+    getWordProgress() { return read(KEYS.words, {}); },
+    setWordStatus(id, status) {
+      const all = this.getWordProgress();
+      all[id] = { status, ts: Date.now() };
+      write(KEYS.words, all);
+      return all;
+    },
+    getWordQuizHistory() { return read(KEYS.wordsQuiz, []); },
+    addWordQuizResult(result) {
+      const all = read(KEYS.wordsQuiz, []);
+      all.push(result);
+      write(KEYS.wordsQuiz, all);
       return all.length;
     },
     getSession(name) {

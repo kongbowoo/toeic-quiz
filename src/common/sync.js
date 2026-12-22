@@ -8,6 +8,8 @@ const STORAGE_KEYS = {
   history: 'toeic.history',
   practice: 'toeic.progress.practice',
   exam: 'toeic.progress.exam',
+  words: 'toeic.words',
+  wordsQuiz: 'toeic.words.quiz',
 };
 const PUSH_DELAY = 1500;
 let pushTimer = null;

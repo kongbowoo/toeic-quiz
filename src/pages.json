@@ -23,6 +23,10 @@
     {
       "path": "pages/wrong/wrong",
       "style": { "navigationBarTitleText": "错题本", "enablePullDownRefresh": false }
+    },
+    {
+      "path": "pages/words/words",
+      "style": { "navigationBarTitleText": "单词记忆", "enablePullDownRefresh": false }
     }
   ],
   "globalStyle": {
@@ -40,7 +44,8 @@
       { "pagePath": "pages/index/index", "text": "首页", "iconPath": "static/tab-home.png", "selectedIconPath": "static/tab-home-active.png" },
       { "pagePath": "pages/practice/practice", "text": "练习", "iconPath": "static/tab-practice.png", "selectedIconPath": "static/tab-practice-active.png" },
       { "pagePath": "pages/papers/papers", "text": "试卷", "iconPath": "static/tab-paper.png", "selectedIconPath": "static/tab-paper-active.png" },
-      { "pagePath": "pages/wrong/wrong", "text": "错题", "iconPath": "static/tab-wrong.png", "selectedIconPath": "static/tab-wrong-active.png" }
+      { "pagePath": "pages/wrong/wrong", "text": "错题", "iconPath": "static/tab-wrong.png", "selectedIconPath": "static/tab-wrong-active.png" },
+      { "pagePath": "pages/words/words", "text": "单词", "iconPath": "static/tab-word.png", "selectedIconPath": "static/tab-word-active.png" }
     ]
   }
 }

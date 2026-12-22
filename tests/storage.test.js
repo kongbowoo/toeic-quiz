@@ -71,6 +71,22 @@ test('答题会话：写入后可跨实例读回，清除与 clearAll 生效', (
   assert.equal(s.getSession('exam'), null);
 });
 
+test('单词进度与考核记录独立存储，不影响原有数据', () => {
+  const uni = mockUni();
+  const s = createStore(uni);
+  s.addRecords([{ questionId: 'P5-001', correct: true, chosen: 0, ts: 1 }]);
+  s.setWordStatus('b01', 3);
+  s.setWordStatus('b01', 2);
+  assert.equal(s.getWordProgress()['b01'].status, 2);
+  assert.equal(s.getRecords().length, 1, '原有答题记录不受影响');
+  s.addWordQuizResult({ categoryId: 'business', score: 80 });
+  assert.equal(s.getWordQuizHistory().length, 1);
+  assert.equal(new createStore(uni).getWordQuizHistory()[0].score, 80);
+  s.clearAll();
+  assert.deepEqual(s.getWordProgress(), {});
+  assert.deepEqual(s.getWordQuizHistory(), []);
+});
+
 test('未登记的会话名不读写', () => {
   const uni = mockUni();
   const s = createStore(uni);
