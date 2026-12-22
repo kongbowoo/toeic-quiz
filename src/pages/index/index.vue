@@ -159,4 +159,12 @@ function go(page) {
 .entry-card.amber .entry-icon { background: #fef3c7; color: #d97706; }
 .entry-name { font-size: 30rpx; font-weight: 700; }
 .entry-desc { font-size: 24rpx; color: #94a3b8; margin-top: 6rpx; }
+
+/* PC 宽屏：统计与入口改为四列，充分利用容器宽度 */
+@media (min-width: 768px) {
+  .page { padding: 32rpx; }
+  .stats-grid, .entry-grid { grid-template-columns: repeat(4, 1fr); }
+  .hero-title { font-size: 52rpx; }
+  .stat-num { font-size: 60rpx; }
+}
 </style>

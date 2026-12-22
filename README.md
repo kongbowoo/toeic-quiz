@@ -25,6 +25,8 @@ npm run dev:h5      # 本地开发预览
 npm run build:h5    # 构建，产物在 dist/build/h5
 ```
 
+PC 浏览器可直接访问：宽屏下内容自动限宽居中（960px），首页统计卡与快速入口切换为四列；手机端保持原两列布局。
+
 ### 已部署到 CloudBase 静态托管
 
 - **访问地址（短链）**：https://tinyurl.com/2xlj7bu3
