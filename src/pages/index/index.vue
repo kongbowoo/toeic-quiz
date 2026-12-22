@@ -171,7 +171,7 @@ function go(page) {
 .stat-unit { font-size: 30rpx; font-weight: 700; margin-left: 2rpx; }
 .stat-card.blue .stat-num { color: var(--accent-word); }
 .stat-card.green .stat-num { color: var(--ok-green); }
-.stat-card.amber .stat-num { color: #92400e; }
+.stat-card.amber .stat-num { color: var(--amber); }
 .stat-card.red .stat-num { color: var(--accent-wrong); }
 
 /* 掌握度卡 */

@@ -81,20 +81,31 @@ async function submit() {
 </template>
 
 <style scoped>
-.page { padding: 24rpx; }
+.page { min-height: 100vh; box-sizing: border-box; padding: 20rpx 24rpx 120rpx; background-color: var(--paper); background-image: radial-gradient(120% 50% at 100% 0%, rgba(29, 63, 143, 0.08), transparent 62%); }
 .head { padding: 16rpx 8rpx 28rpx; }
-.head-title { font-size: 42rpx; font-weight: 800; color: #1e293b; }
-.head-sub { font-size: 26rpx; color: #94a3b8; margin-top: 10rpx; line-height: 1.6; }
-.card { background: #fff; border-radius: 20rpx; padding: 32rpx; box-shadow: 0 4rpx 20rpx rgba(15,23,42,.05); }
-.tabs { display: flex; background: #f1f5f9; border-radius: 12rpx; padding: 6rpx; margin-bottom: 32rpx; }
-.tab { flex: 1; text-align: center; padding: 16rpx 0; font-size: 28rpx; color: #64748b; border-radius: 10rpx; }
-.tab.active { background: #fff; color: #2563eb; font-weight: 700; box-shadow: 0 2rpx 8rpx rgba(15,23,42,.08); }
+.head-title { font-family: var(--font-display); font-size: 48rpx; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.25; }
+.head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 10rpx; line-height: 1.7; }
+.card { background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 14rpx; padding: 32rpx; }
+.tabs { display: flex; background: #faf7f0; border: 2rpx solid var(--rule); border-radius: 12rpx; padding: 6rpx; margin-bottom: 32rpx; }
+.tab { flex: 1; text-align: center; padding: 16rpx 0; font-size: 28rpx; color: var(--ink-3); border: 2rpx solid transparent; border-radius: 8rpx; transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+.tab.active { background: var(--paper-card); color: var(--accent-word); font-weight: 700; border-color: var(--rule); }
 .field { margin-bottom: 24rpx; }
-.label { display: block; font-size: 26rpx; color: #475569; margin-bottom: 12rpx; font-weight: 600; }
+.label { display: block; font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.08em; color: var(--ink-2); margin-bottom: 12rpx; }
 /* uni-input 内部输入框高度依赖宿主的确定高度，必须显式给出 height */
-.input { display: block; width: 100%; height: 88rpx; box-sizing: border-box; border: 2rpx solid #e2e8f0; border-radius: 12rpx; padding: 0 20rpx; font-size: 28rpx; }
-.error { display: block; color: #dc2626; font-size: 26rpx; margin-bottom: 16rpx; }
-.btn-primary { width: 100%; background: #2563eb; color: #fff; font-size: 30rpx; font-weight: 600; border-radius: 14rpx; padding: 22rpx; margin-top: 8rpx; }
+.input { display: block; width: 100%; height: 88rpx; box-sizing: border-box; background: #fffefb; border: 2rpx solid var(--rule); border-radius: 12rpx; padding: 0 20rpx; font-size: 28rpx; color: var(--ink); }
+.error { display: block; color: var(--accent-wrong); font-size: 26rpx; margin-bottom: 16rpx; }
+.btn-primary { width: 100%; height: 88rpx; line-height: 88rpx; padding: 0; margin: 8rpx 0 0; background: var(--accent-word); color: #fff; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; transition: background-color 0.15s ease; }
+.btn-primary::after { border: none; }
 .btn-primary[disabled] { opacity: .5; }
-.hint { display: block; margin-top: 24rpx; font-size: 24rpx; color: #94a3b8; line-height: 1.7; }
+.hint { display: block; margin-top: 24rpx; font-size: 24rpx; color: var(--ink-3); line-height: 1.7; }
+
+/* H5 交互态 */
+/* #ifdef H5 */
+@media (hover: hover) {
+  .tab:not(.active):hover { color: var(--ink); }
+  .input:hover { border-color: var(--rule-strong); }
+  .btn-primary:hover:not([disabled]) { background: #17357a; }
+}
+.tab:focus-visible, .input:focus-visible, .btn-primary:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
+/* #endif */
 </style>

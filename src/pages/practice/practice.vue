@@ -296,14 +296,14 @@ function switchPart(p) {
 .option.selected .opt-key { background: var(--accent-word); border-color: var(--accent-word); color: #fff; }
 .option.correct { border-color: var(--ok-green); background: #eef7ef; }
 .option.correct .opt-key { background: var(--ok-green); border-color: var(--ok-green); color: #fff; }
-.option.wrong { border-color: #b91c1c; background: #fdf1ee; }
-.option.wrong .opt-key { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.option.wrong { border-color: var(--accent-wrong); background: rgba(184, 69, 42, 0.07); }
+.option.wrong .opt-key { background: var(--accent-wrong); border-color: var(--accent-wrong); color: #fff; }
 
 /* 解析 */
 .explain { margin-top: 26rpx; padding: 22rpx 24rpx; border-radius: 10rpx; background: #faf7f0; border: 2rpx solid var(--rule); }
 .explain-head { font-size: 26rpx; font-weight: 700; margin-bottom: 10rpx; }
 .explain-head.right { color: var(--ok-green); }
-.explain-head.incorrect { color: #b91c1c; }
+.explain-head.incorrect { color: var(--accent-wrong); }
 .explain-text { font-size: 26rpx; line-height: 1.8; color: var(--ink-2); }
 .explain-topic { margin-top: 12rpx; padding-top: 12rpx; border-top: 2rpx dashed var(--rule); font-family: var(--font-mono); font-size: 20rpx; color: var(--ink-3); }
 

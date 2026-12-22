@@ -30,6 +30,7 @@ page {
   --accent-wrong: #b8452a;
   --accent-word: #1d3f8f;
   --ok-green: #15803d;
+  --amber: #92400e;
   --font-display: Georgia, "Times New Roman", "Noto Serif SC", "Songti SC", serif;
   --font-mono: "SF Mono", Menlo, Consolas, "Courier New", monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

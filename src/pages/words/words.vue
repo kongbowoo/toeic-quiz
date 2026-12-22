@@ -487,7 +487,7 @@ function backToList() {
 .word-status { position: absolute; top: 24rpx; right: 24rpx; display: inline-flex; align-items: center; gap: 8rpx; font-size: 22rpx; color: var(--ink-3); }
 .status-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--ink-3); }
 .word-status.s1 .status-dot { background: var(--accent-wrong); }
-.word-status.s2 .status-dot { background: #b45309; }
+.word-status.s2 .status-dot { background: var(--amber); }
 .word-status.s3 .status-dot { background: var(--ok-green); }
 .word-text { font-family: var(--font-display); font-size: 78rpx; font-weight: 700; color: var(--ink); line-height: 1.1; letter-spacing: -0.02em; word-break: break-word; max-width: 100%; }
 .word-text.long { font-size: 58rpx; letter-spacing: -0.01em; }
@@ -498,12 +498,12 @@ function backToList() {
 .word-example { font-size: 24rpx; color: var(--ink-3); margin-top: 10rpx; line-height: 1.7; }
 .word-tip { font-size: 22rpx; color: var(--ink-3); letter-spacing: 0.08em; }
 
-/* 掌握度标记：浅底描边替代三块高饱和色块 */
+/* 掌握度标记：三个按钮同一结构（素底描边同尺寸），仅语义色区分，颜色取自设计令牌 */
 .mark-btns { display: flex; gap: 14rpx; margin-top: 22rpx; }
-.mark { flex: 1; margin: 0; height: 92rpx; line-height: 92rpx; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; border: 2rpx solid transparent; }
-.mark.red { color: #b91c1c; background: #fdf1ee; border-color: rgba(185, 28, 28, 0.28); }
-.mark.amber { color: #92400e; background: #fbf4e4; border-color: rgba(146, 64, 14, 0.26); }
-.mark.green { color: #166534; background: #eef7ef; border-color: rgba(22, 101, 52, 0.28); }
+.mark { flex: 1; margin: 0; height: 92rpx; line-height: 92rpx; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; border: 2rpx solid var(--rule); background: var(--paper-card); color: var(--ink-2); transition: border-color 0.15s ease; }
+.mark.red { color: var(--accent-wrong); }
+.mark.amber { color: var(--amber); }
+.mark.green { color: var(--ok-green); }
 .mark::after { border: none; }
 
 /* 考核 */
@@ -538,7 +538,7 @@ function backToList() {
 .review-word { font-family: var(--font-display); font-size: 30rpx; font-weight: 700; color: var(--ink); line-height: 1.3; }
 .review-line { font-size: 24rpx; line-height: 1.6; margin-top: 4rpx; }
 .review-line.ok { color: var(--ok-green); }
-.review-line.bad { color: #b91c1c; }
+.review-line.bad { color: var(--accent-wrong); }
 .review-empty { font-size: 26rpx; color: var(--ok-green); text-align: center; padding: 20rpx; }
 .quiz-btns { display: flex; gap: 14rpx; }
 .quiz-btns .btn-primary, .quiz-btns .btn-ghost { flex: 1; height: 84rpx; line-height: 84rpx; font-size: 28rpx; border-radius: 12rpx; justify-content: center; }
@@ -570,9 +570,7 @@ function backToList() {
   .quiz-option.chosen:hover { background: #eef2fb; }
   .btn-primary:hover { background: #17357a; }
   .btn-ghost:hover { color: var(--ink); }
-  .mark.red:hover { background: #fbe7e1; }
-  .mark.amber:hover { background: #f8edd5; }
-  .mark.green:hover { background: #e3f1e6; }
+  .mark.red:hover, .mark.amber:hover, .mark.green:hover { border-color: currentColor; }
 }
 .cat-card:focus-visible, .quiz-option:focus-visible, .word-card:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible, .mark:focus-visible, .back:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
 /* #endif */
