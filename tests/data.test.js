@@ -28,7 +28,7 @@ test('Part5/6/7 都有足量题目', () => {
 
 test('每张仿真卷各 Part 配额正确且题 id 都存在', () => {
   const ids = new Set(ALL_QUESTIONS.map(q => q.id));
-  assert.equal(MOCK_PAPERS.length, 3, '应有 3 套仿真卷');
+  assert.equal(MOCK_PAPERS.length, 5, '应有 3 套仿真卷 + 2 套真题卷');
   for (const paper of MOCK_PAPERS) {
     assert.ok(paper.id && paper.label && paper.year, '卷元数据齐全');
     assert.equal(paper.sections[5].length, 30, `${paper.label} Part5 应 30 题`);

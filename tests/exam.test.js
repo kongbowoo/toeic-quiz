@@ -4,9 +4,25 @@ import { buildPractice, buildPaper, buildRandomPaper, getQuestionById, getPassag
 
 test('buildPractice 返回该 Part 全部题且按题号排序', () => {
   const p5 = buildPractice(5);
-  assert.equal(p5.length, 32);
+  assert.equal(p5.length, 92);
   assert.equal(p5[0].id, 'P5-001');
   assert.ok(p5.every(q => q.part === 5));
+});
+
+test('buildPaper 真题卷结构完整且与仿真卷不重复', () => {
+  for (const id of ['RE-2025A', 'RE-2025B']) {
+    const paper = buildPaper(id);
+    assert.ok(paper, `${id} 应可组卷`);
+    assert.equal(paper.questions.length, 100);
+    assert.equal(paper.questions.filter(q => q.part === 5).length, 30);
+    assert.equal(paper.questions.filter(q => q.part === 6).length, 16);
+    assert.equal(paper.questions.filter(q => q.part === 7).length, 54);
+    assert.ok(paper.passages.length > 0);
+    assert.ok(paper.questions.every(q => q.question && q.options.length === 4));
+  }
+  const a = buildPaper('RE-2025A').questions.map(q => q.id);
+  const b = buildPaper('RE-2025B').questions.map(q => q.id);
+  assert.equal(a.filter(x => b.includes(x)).length, 0, 'A/B 两卷题目互不重复');
 });
 
 test('buildPaper 按仿真卷结构返回 100 题与短文', () => {

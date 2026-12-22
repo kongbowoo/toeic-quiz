@@ -49,9 +49,9 @@ function toggleCurve(id) {
 <template>
   <view class="page">
     <view class="head">
-      <view class="head-eyebrow">PAPERS · 仿真卷</view>
-      <view class="head-title">往年试卷模考</view>
-      <view class="head-sub">原创仿真卷，支持多次重考并对比进步</view>
+      <view class="head-eyebrow">PAPERS · 模考</view>
+      <view class="head-title">真题卷模考</view>
+      <view class="head-sub">真题卷与仿真卷，支持多次重考并对比进步</view>
     </view>
 
     <view class="paper-list">

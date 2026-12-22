@@ -18,7 +18,7 @@
     },
     {
       "path": "pages/papers/papers",
-      "style": { "navigationBarTitleText": "往年试卷", "enablePullDownRefresh": false }
+      "style": { "navigationBarTitleText": "真题卷模考", "enablePullDownRefresh": false }
     },
     {
       "path": "pages/wrong/wrong",
