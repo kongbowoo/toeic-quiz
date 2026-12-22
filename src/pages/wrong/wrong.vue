@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { getStore } from '../../common/store-factory.js';
 import { getWrongQuestions } from '../../common/stats.js';
@@ -9,11 +9,16 @@ const questions = ref([]);
 const activeFilter = ref('all');
 const topics = ref([]);
 const expandedId = ref(null);
+const LETTERS = ['A', 'B', 'C', 'D'];
 
 function toggleExpand(id) {
   expandedId.value = expandedId.value === id ? null : id;
 }
-
+function answerLabel(q) {
+  if (!q || !Array.isArray(q.options) || typeof q.answer !== 'number') return '';
+  const opt = q.options[q.answer];
+  return opt === undefined ? '' : `${LETTERS[q.answer] || ''}. ${opt}`;
+}
 function refresh() {
   const all = getWrongQuestions(store);
   topics.value = [...new Set(all.map(q => q.topic))];
@@ -44,11 +49,14 @@ onShow(refresh);
 <template>
   <view class="page">
     <view class="head">
-      <view class="head-left">
-        <view class="head-title">错题本</view>
-        <view class="head-sub">按 Part 或知识点回顾，掌握了就移除</view>
+      <view class="head-main">
+        <view class="head-eyebrow">REVIEW · 待复习</view>
+        <view class="head-num-row">
+          <text class="head-num">{{ questions.length }}</text>
+          <text class="head-unit">道错题</text>
+        </view>
       </view>
-      <view class="head-count">{{ questions.length }} 题</view>
+      <view class="head-sub">按 Part 或知识点回顾<br />掌握了就移除</view>
     </view>
 
     <scroll-view class="filter-bar" scroll-x>
@@ -72,52 +80,112 @@ onShow(refresh);
         <view class="item-top">
           <text class="badge">Part {{ q.part }}</text>
           <text class="topic">{{ q.topic }}</text>
-          <text class="chevron">{{ expandedId === q.id ? '收起' : '展开' }}</text>
+          <text class="toggle">{{ expandedId === q.id ? '收起 −' : '展开 +' }}</text>
         </view>
         <view class="q-mini">{{ q.question }}</view>
-        <view class="q-explain" v-if="expandedId === q.id">{{ q.explanation }}</view>
+        <view class="q-detail" v-if="expandedId === q.id">
+          <view class="q-answer">
+            <text class="q-answer-label">正确答案</text>
+            <text class="q-answer-text">{{ answerLabel(q) }}</text>
+          </view>
+          <view class="q-explain">{{ q.explanation }}</view>
+        </view>
         <view class="wrong-btns" @tap.stop>
-          <button class="btn-primary" @tap="redo(q.id)">重做</button>
+          <button class="btn-primary" @tap="redo(q.id)">重做 →</button>
           <button class="btn-ghost" @tap="removeWrong(q.id)">已掌握，移除</button>
         </view>
       </view>
     </view>
     <view v-else class="empty">
-      <view class="empty-icon">✓</view>
-      <view>暂无错题{{ activeFilter !== 'all' ? '（当前筛选）' : '' }}</view>
+      <view class="empty-mark">✓</view>
+      <view class="empty-title">暂无错题{{ activeFilter !== 'all' ? '（当前筛选）' : '' }}</view>
+      <view class="empty-sub">做错的题会自动收进这里，随时回来复习</view>
     </view>
   </view>
 </template>
 
 <style scoped>
-.page { padding: 24rpx; }
-.head { display: flex; align-items: center; justify-content: space-between; padding: 12rpx 8rpx 24rpx; }
-.head-title { font-size: 40rpx; font-weight: 800; color: #1e293b; }
-.head-sub { font-size: 26rpx; color: #94a3b8; margin-top: 8rpx; }
-.head-count { flex-shrink: 0; background: #fee2e2; color: #dc2626; font-size: 24rpx; font-weight: 700; padding: 10rpx 22rpx; border-radius: 999rpx; }
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 20rpx 24rpx 180rpx;
+  background-color: var(--paper);
+  background-image: radial-gradient(120% 50% at 100% 0%, rgba(184, 69, 42, 0.09), transparent 62%);
+}
 
-/* 横向筛选条：固定高度 + 禁止收缩，避免标签文字被压成两行 */
-.filter-bar { height: 72rpx; white-space: nowrap; margin-bottom: 20rpx; }
-.filter-chips { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 12rpx; height: 100%; }
-.chip { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; height: 60rpx; line-height: 1; padding: 0 30rpx; border-radius: 999rpx; background: #fff; border: 2rpx solid #e2e8f0; font-size: 26rpx; color: #475569; }
-.chip.active { background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; border-color: transparent; box-shadow: 0 6rpx 16rpx rgba(37,99,235,.25); }
+/* 页眉：用数据代替重复标题，导航栏已有「错题本」 */
+.head { display: flex; align-items: flex-end; justify-content: space-between; padding: 16rpx 8rpx 26rpx; }
+.head-eyebrow { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.18em; color: var(--ink-3); }
+.head-num-row { display: flex; align-items: baseline; gap: 12rpx; margin-top: 8rpx; }
+.head-num { font-family: var(--font-display); font-size: 88rpx; line-height: 1; color: var(--accent-wrong); letter-spacing: -0.03em; font-variant-numeric: lining-nums tabular-nums; }
+.head-unit { font-size: 24rpx; color: var(--ink-2); }
+.head-sub { font-size: 22rpx; color: var(--ink-3); text-align: right; line-height: 1.7; padding-bottom: 8rpx; }
 
-.wrong-list { display: flex; flex-direction: column; gap: 16rpx; }
-.wrong-item { position: relative; background: #fff; border-radius: 20rpx; padding: 24rpx 26rpx; box-shadow: 0 4rpx 20rpx rgba(15,23,42,.05); overflow: hidden; }
-.wrong-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8rpx; background: linear-gradient(180deg, #f87171, #dc2626); }
+/* 索引式筛选：底部墨线 + 朱砂下划线，替代蓝紫胶囊 */
+.filter-bar { height: 76rpx; white-space: nowrap; border-bottom: 2rpx solid var(--rule); margin-bottom: 8rpx; }
+.filter-chips { display: inline-flex; align-items: stretch; height: 100%; }
+.chip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; height: 74rpx; line-height: 1; padding: 0 26rpx; font-size: 26rpx; color: var(--ink-3); }
+.chip.active { color: var(--ink); font-weight: 700; }
+.chip.active::after { content: ''; position: absolute; left: 26rpx; right: 26rpx; bottom: 0; height: 4rpx; background: var(--accent-wrong); border-radius: 4rpx; }
+
+/* 错题卡片：纸卡 + 发丝边，去掉每张卡一颗大蓝按钮 */
+.wrong-list { display: flex; flex-direction: column; gap: 16rpx; margin-top: 20rpx; }
+.wrong-item { position: relative; background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 12rpx; padding: 26rpx 26rpx 20rpx; transition: border-color 0.18s ease, background-color 0.18s ease; }
+.wrong-item.expanded { border-color: var(--rule-strong); background: #fffefb; }
 .item-top { display: flex; align-items: center; gap: 14rpx; margin-bottom: 14rpx; }
-.badge { background: #dbeafe; color: #1d4ed8; font-size: 22rpx; font-weight: 700; padding: 6rpx 18rpx; border-radius: 999rpx; }
-.topic { font-size: 22rpx; color: #94a3b8; flex: 1; }
-.chevron { font-size: 22rpx; color: #2563eb; flex-shrink: 0; }
+.badge { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.06em; color: var(--accent-wrong); background: rgba(184, 69, 42, 0.07); border: 2rpx solid rgba(184, 69, 42, 0.3); padding: 4rpx 14rpx; border-radius: 6rpx; }
+.topic { font-size: 22rpx; color: var(--ink-3); flex: 1; }
+.toggle { font-size: 22rpx; color: var(--ink-3); flex-shrink: 0; }
+.wrong-item.expanded .toggle { color: var(--accent-wrong); }
 
-/* 默认单行省略，卡片不再被长文本撑高；点击卡片展开全文 */
-.q-mini { font-size: 30rpx; font-weight: 600; color: #1e293b; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 默认单行省略，展开后显示全文 */
+.q-mini { font-size: 30rpx; font-weight: 600; color: var(--ink); line-height: 1.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wrong-item.expanded .q-mini { white-space: normal; text-overflow: clip; }
-.q-explain { margin-top: 16rpx; background: #f8fafc; border-left: 6rpx solid #2563eb; border-radius: 10rpx; padding: 18rpx 20rpx; font-size: 26rpx; color: #475569; line-height: 1.8; }
 
-.wrong-btns { display: flex; gap: 16rpx; margin-top: 20rpx; }
-.btn-primary { flex: 1; font-size: 26rpx; padding: 16rpx 0; border-radius: 12rpx; background: #2563eb; color: #fff; }
-.btn-ghost { flex: 1; font-size: 26rpx; padding: 16rpx 0; border-radius: 12rpx; background: #f1f5f9; color: #475569; }
-.empty { text-align: center; padding: 100rpx 20rpx; color: #94a3b8; font-size: 28rpx; }
-.empty-icon { font-size: 80rpx; margin-bottom: 20rpx; color: #cbd5e1; }
+.q-detail { margin-top: 20rpx; padding-top: 18rpx; border-top: 2rpx dashed var(--rule); }
+.q-answer { display: flex; align-items: baseline; gap: 14rpx; margin-bottom: 12rpx; }
+.q-answer-label { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.08em; color: var(--ink-3); flex-shrink: 0; }
+.q-answer-text { font-size: 28rpx; font-weight: 700; color: var(--ok-green); }
+.q-explain { font-size: 26rpx; color: var(--ink-2); line-height: 1.8; padding-left: 20rpx; border-left: 4rpx solid rgba(184, 69, 42, 0.45); }
+
+/* 操作区：次要动作降级为文字链，只保留一个强调按钮 */
+.wrong-btns { display: flex; align-items: center; gap: 16rpx; margin-top: 18rpx; padding-top: 16rpx; border-top: 2rpx solid var(--rule); }
+.btn-primary { order: 2; margin: 0; display: inline-flex; align-items: center; justify-content: center; height: 60rpx; line-height: 60rpx; padding: 0 30rpx; font-size: 24rpx; font-weight: 700; border-radius: 999rpx; background: var(--accent-wrong); color: #fff; }
+.btn-ghost { order: 1; margin: 0; margin-right: auto; display: inline-flex; align-items: center; height: 60rpx; line-height: 60rpx; padding: 0 8rpx; font-size: 24rpx; background: transparent; color: var(--ink-3); }
+.btn-primary::after, .btn-ghost::after { border: none; }
+
+.empty { text-align: center; padding: 120rpx 20rpx; }
+.empty-mark { width: 96rpx; height: 96rpx; margin: 0 auto 24rpx; border-radius: 50%; border: 3rpx solid var(--rule-strong); color: var(--ok-green); font-size: 48rpx; line-height: 96rpx; }
+.empty-title { font-size: 30rpx; font-weight: 700; color: var(--ink-2); }
+.empty-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 10rpx; }
+
+/* 入场：卡片错峰上浮，减少动效偏好下直接显示 */
+@media (prefers-reduced-motion: no-preference) {
+  .wrong-item { animation: rise 0.36s var(--ease-out) both; }
+  .wrong-item:nth-child(2) { animation-delay: 50ms; }
+  .wrong-item:nth-child(3) { animation-delay: 100ms; }
+  .wrong-item:nth-child(4) { animation-delay: 150ms; }
+  .wrong-item:nth-child(5) { animation-delay: 200ms; }
+  .wrong-item:nth-child(n + 6) { animation-delay: 250ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16rpx); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrong-item { animation: none; }
+}
+
+/* H5 交互态 */
+/* #ifdef H5 */
+@media (hover: hover) {
+  .wrong-item:hover { border-color: var(--rule-strong); }
+  .chip:hover { color: var(--ink); }
+  .btn-primary:hover { background: #a23c24; }
+  .btn-ghost:hover { color: var(--ink); }
+}
+.wrong-item:focus-visible, .chip:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible { outline: 2px solid var(--accent-wrong); outline-offset: 2px; }
+/* #endif */
+
+/* PC 宽屏：两列索引卡，避免单列被拉成超宽长条 */
+@media (min-width: 768px) {
+  .wrong-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18rpx; align-items: start; }
+}
 </style>

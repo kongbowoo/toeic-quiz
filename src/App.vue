@@ -13,6 +13,21 @@ page {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: #1e293b;
   line-height: 1.6;
+
+  /* 错题 / 单词页共用的「纸感」设计令牌（对比度均实测 ≥ 4.5:1） */
+  --paper: #f5f2ea;
+  --paper-card: #fffdf8;
+  --ink: #1f1b16;
+  --ink-2: #57534e;
+  --ink-3: #6f695f;
+  --rule: rgba(31, 27, 22, 0.10);
+  --rule-strong: rgba(31, 27, 22, 0.22);
+  --accent-wrong: #b8452a;
+  --accent-word: #1d3f8f;
+  --ok-green: #15803d;
+  --font-display: Georgia, "Times New Roman", "Noto Serif SC", "Songti SC", serif;
+  --font-mono: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* #ifdef H5 */

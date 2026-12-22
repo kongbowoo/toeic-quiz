@@ -22,6 +22,44 @@ const answers = ref([]);
 const quizResult = ref(null);
 const LEVELS = ['A', 'B', 'C', 'D'];
 
+// 例句格式为「英文 —— 中文」，拆成两行排版，阅读更轻松
+const exampleParts = computed(() => {
+  const raw = (currentWord.value && currentWord.value.example) || '';
+  const i = raw.indexOf('——');
+  if (i === -1) return { en: raw, zh: '' };
+  return { en: raw.slice(0, i).trim(), zh: raw.slice(i + 2).trim() };
+});
+const totalWords = computed(() => categories.value.reduce((s, c) => s + c.count, 0));
+const totalMastered = computed(() => categories.value.reduce((s, c) => s + mastered(c), 0));
+const answeredCount = computed(() => answers.value.filter(a => a !== null).length);
+const quizWrong = computed(() => {
+  if (!quizResult.value) return [];
+  return quizResult.value.details
+    .map((d, i) => {
+      const q = quiz.value[i];
+      const opts = q ? q.options : [];
+      return {
+        word: d.word,
+        correct: d.correct,
+        answerText: q ? opts[q.answer] : '',
+        chosenText: d.chosen === null ? '未作答' : (opts[d.chosen] || ''),
+      };
+    })
+    .filter(d => !d.correct);
+});
+const scoreComment = computed(() => {
+  const s = quizResult.value ? quizResult.value.score : 0;
+  if (s >= 90) return '表现出色，这组词已经稳了';
+  if (s >= 70) return '掌握不错，错题再过一遍';
+  return '建议回到记忆模式巩固本组单词';
+});
+
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+function toTop() {
+  try { uni.pageScrollTo({ scrollTop: 0, duration: 0 }); } catch (e) { /* ignore */ }
+}
 function refresh() {
   categories.value = getCategories();
   progress.value = store.getWordProgress();
@@ -31,6 +69,9 @@ onShow(refresh);
 
 function mastered(cat) {
   return getWords(cat.id).filter(w => progress.value[w.id] && progress.value[w.id].status === 3).length;
+}
+function pct(cat) {
+  return cat.count ? Math.round(mastered(cat) / cat.count * 100) : 0;
 }
 function statusOf(id) {
   return progress.value[id] ? progress.value[id].status : 0;
@@ -45,6 +86,7 @@ function startStudy(id) {
   index.value = 0;
   revealed.value = false;
   mode.value = 'study';
+  toTop();
 }
 function mark(status) {
   const w = currentWord.value;
@@ -69,6 +111,7 @@ function startQuiz(id) {
   answers.value = quiz.value.map(() => null);
   quizResult.value = null;
   mode.value = 'quiz';
+  toTop();
 }
 function choose(qi, oi) {
   if (answers.value[qi] !== null || quizResult.value) return;
@@ -91,10 +134,12 @@ function submitQuiz() {
     ts: Date.now(),
   });
   history.value = store.getWordQuizHistory().slice(-5).reverse();
+  toTop();
 }
 function backToList() {
   mode.value = 'list';
   refresh();
+  toTop();
 }
 </script>
 
@@ -103,34 +148,47 @@ function backToList() {
     <!-- 分类列表 -->
     <view v-if="mode === 'list'">
       <view class="head">
-        <view class="head-title">单词记忆</view>
-        <view class="head-sub">按分类记忆托业高频词，学完即可自测</view>
-      </view>
-
-      <view class="cat-list">
-        <view class="cat-card" v-for="cat in categories" :key="cat.id" :class="cat.color">
-          <view class="cat-top">
-            <view class="cat-name">{{ cat.name }}</view>
-            <view class="cat-count">{{ cat.count }} 词</view>
-          </view>
-          <view class="cat-desc">{{ cat.desc }}</view>
-          <view class="cat-progress">
-            <view class="cat-track"><view class="cat-fill" :style="{ width: (mastered(cat) / cat.count * 100) + '%' }"></view></view>
-            <text class="cat mastered">已掌握 {{ mastered(cat) }}</text>
-          </view>
-          <view class="cat-btns">
-            <button class="btn-primary" @tap="startStudy(cat.id)">开始记忆</button>
-            <button class="btn-ghost" @tap="startQuiz(cat.id)">分类考核</button>
+        <view class="head-main">
+          <view class="head-eyebrow">VOCABULARY · 词库</view>
+          <view class="head-num-row">
+            <text class="head-num">{{ totalMastered }}</text>
+            <text class="head-unit">/ {{ totalWords }} 词已掌握</text>
           </view>
         </view>
+        <view class="head-sub">{{ categories.length }} 个主题分类<br />按主题逐组攻克</view>
       </view>
 
-      <view class="card" v-if="history.length">
-        <view class="card-title">最近考核</view>
+      <!-- 最近考核前置为紧凑成绩条，不再埋在最底部 -->
+      <view class="recent" v-if="history.length">
+        <view class="recent-head">
+          <text class="recent-title">最近考核</text>
+          <text class="recent-unit">满分 100</text>
+        </view>
         <view class="history-row" v-for="(h, i) in history" :key="i">
           <text class="history-name">{{ h.categoryName || h.categoryId }}</text>
           <text class="history-score">{{ h.score }} 分</text>
           <text class="history-time">{{ h.correct }}/{{ h.total }}</text>
+        </view>
+      </view>
+
+      <view class="cat-list">
+        <view class="cat-card" v-for="(cat, ci) in categories" :key="cat.id">
+          <view class="cat-top">
+            <text class="cat-index">{{ pad(ci + 1) }}</text>
+            <view class="cat-title-wrap">
+              <view class="cat-name">{{ cat.name }}</view>
+              <view class="cat-meta">已掌握 {{ mastered(cat) }} / {{ cat.count }}</view>
+            </view>
+            <view class="cat-count">{{ cat.count }}<text class="cat-count-unit"> 词</text></view>
+          </view>
+          <view class="cat-progress">
+            <view class="cat-track"><view class="cat-fill" :style="{ width: pct(cat) + '%' }"></view></view>
+            <text class="cat-pct">{{ pct(cat) }}%</text>
+          </view>
+          <view class="cat-btns">
+            <button class="btn-primary" @tap="startStudy(cat.id)">开始记忆</button>
+            <button class="btn-ghost" @tap="startQuiz(cat.id)">分类考核 →</button>
+          </view>
         </view>
       </view>
     </view>
@@ -139,18 +197,25 @@ function backToList() {
     <view v-else-if="mode === 'study' && currentWord">
       <view class="sub-head">
         <text class="back" @tap="backToList">← 返回分类</text>
-        <text class="sub-title">{{ activeName }} · {{ index + 1 }}/{{ words.length }}</text>
+        <text class="sub-title">{{ activeName }} · {{ index + 1 }} / {{ words.length }}</text>
       </view>
-      <view class="word-card" @tap="revealed = !revealed">
-        <view class="word-status" v-if="statusOf(currentWord.id)">状态：{{ ['', '需复习', '模糊', '已掌握'][statusOf(currentWord.id)] }}</view>
-        <view class="word-text">{{ currentWord.word }}</view>
+      <view class="study-progress">
+        <view class="study-fill" :style="{ width: ((index + 1) / words.length * 100) + '%' }"></view>
+      </view>
+
+      <view class="word-card" :class="{ revealed }" @tap="revealed = !revealed">
+        <view class="word-status" v-if="statusOf(currentWord.id)" :class="'s' + statusOf(currentWord.id)">
+          <text class="status-dot"></text>{{ ['', '需复习', '模糊', '已掌握'][statusOf(currentWord.id)] }}
+        </view>
+        <view class="word-text" :class="{ long: currentWord.word.length > 12 }">{{ currentWord.word }}</view>
         <view class="word-phonetic" v-if="currentWord.phonetic">{{ currentWord.phonetic }}</view>
         <view class="word-divider"></view>
-        <view v-if="revealed">
+        <view v-if="revealed" class="word-reveal">
           <view class="word-meaning">{{ currentWord.meaning }}</view>
-          <view class="word-example">{{ currentWord.example }}</view>
+          <view class="word-example-en" v-if="exampleParts.zh">{{ exampleParts.en }}</view>
+          <view class="word-example">{{ exampleParts.zh || currentWord.example }}</view>
         </view>
-        <view class="word-tip" v-else>点击卡片查看释义与例句</view>
+        <view class="word-tip" v-else>轻触卡片查看释义与例句</view>
       </view>
       <view class="mark-btns">
         <button class="mark red" @tap="mark(1)">不认识</button>
@@ -168,7 +233,10 @@ function backToList() {
 
       <view v-if="!quizResult">
         <view class="quiz-item" v-for="(q, qi) in quiz" :key="qi">
-          <view class="quiz-prompt">{{ qi + 1 }}. {{ q.prompt }}</view>
+          <view class="quiz-prompt">
+            <text class="quiz-no">{{ qi + 1 }}</text>
+            <text class="quiz-qtext">{{ q.prompt }}</text>
+          </view>
           <view class="quiz-hint">{{ q.hint }}</view>
           <view class="quiz-options">
             <view
@@ -183,19 +251,26 @@ function backToList() {
             </view>
           </view>
         </view>
+        <view class="quiz-count">已答 {{ answeredCount }} / {{ quiz.length }}</view>
         <button class="btn-primary submit" @tap="submitQuiz">提交考核</button>
       </view>
 
       <view v-else>
         <view class="score-hero">
-          <view class="score-num">{{ quizResult.score }}</view>
+          <view class="score-eyebrow">RESULT · 考核结果</view>
+          <view class="score-row">
+            <text class="score-num">{{ quizResult.score }}</text>
+            <text class="score-total">/ 100</text>
+          </view>
           <view class="score-label">答对 {{ quizResult.correct }} / {{ quizResult.total }} 题</view>
+          <view class="score-comment">{{ scoreComment }}</view>
         </view>
         <view class="card">
           <view class="card-title">错题回顾</view>
-          <view class="review-row" v-for="(d, i) in quizResult.details" :key="i" v-if="!d.correct">
-            <text class="review-word">{{ d.word }}</text>
-            <text class="review-answer">正确答案：{{ d.answer }}</text>
+          <view class="review-row" v-for="(d, i) in quizWrong" :key="i">
+            <view class="review-word">{{ d.word }}</view>
+            <view class="review-line ok">正确答案：{{ d.answerText }}</view>
+            <view class="review-line bad">你的答案：{{ d.chosenText }}</view>
           </view>
           <view class="review-empty" v-if="quizResult.correct === quizResult.total">全部答对，保持住！</view>
         </view>
@@ -209,61 +284,160 @@ function backToList() {
 </template>
 
 <style scoped>
-.page { padding: 24rpx; }
-.head { padding: 12rpx 8rpx 24rpx; }
-.head-title { font-size: 40rpx; font-weight: 800; color: #1e293b; }
-.head-sub { font-size: 26rpx; color: #94a3b8; margin-top: 8rpx; }
-.cat-list { display: flex; flex-direction: column; gap: 18rpx; }
-.cat-card { background: #fff; border-radius: 20rpx; padding: 26rpx; box-shadow: 0 4rpx 20rpx rgba(15,23,42,.05); border-left: 8rpx solid #2563eb; }
-.cat-card.violet { border-left-color: #7c3aed; }
-.cat-card.amber { border-left-color: #d97706; }
-.cat-card.green { border-left-color: #16a34a; }
-.cat-top { display: flex; align-items: center; justify-content: space-between; }
-.cat-name { font-size: 32rpx; font-weight: 800; color: #1e293b; }
-.cat-count { font-size: 22rpx; color: #94a3b8; }
-.cat-desc { font-size: 24rpx; color: #64748b; margin-top: 8rpx; }
-.cat-progress { display: flex; align-items: center; gap: 14rpx; margin-top: 20rpx; }
-.cat-track { flex: 1; height: 14rpx; background: #f1f5f9; border-radius: 999rpx; overflow: hidden; }
-.cat-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #60a5fa); border-radius: 999rpx; }
-.cat.mastered { font-size: 22rpx; color: #2563eb; font-weight: 700; flex-shrink: 0; }
-.cat-btns, .mark-btns, .quiz-btns { display: flex; gap: 14rpx; margin-top: 22rpx; }
-.btn-primary { flex: 1; font-size: 26rpx; padding: 16rpx 0; border-radius: 12rpx; background: #2563eb; color: #fff; font-weight: 600; }
-.btn-ghost { flex: 1; font-size: 26rpx; padding: 16rpx 0; border-radius: 12rpx; background: #f1f5f9; color: #475569; }
-.card { background: #fff; border-radius: 20rpx; padding: 26rpx; margin-top: 24rpx; box-shadow: 0 4rpx 20rpx rgba(15,23,42,.05); }
-.card-title { font-size: 28rpx; font-weight: 700; color: #475569; margin-bottom: 16rpx; }
-.history-row { display: flex; align-items: center; gap: 14rpx; font-size: 25rpx; padding: 12rpx 0; border-bottom: 2rpx solid #f1f5f9; }
-.history-name { flex: 1; color: #475569; }
-.history-score { color: #2563eb; font-weight: 700; }
-.history-time { color: #94a3b8; font-size: 23rpx; }
-.sub-head { display: flex; align-items: center; justify-content: space-between; padding: 8rpx 8rpx 24rpx; }
-.back { font-size: 26rpx; color: #2563eb; }
-.sub-title { font-size: 26rpx; color: #94a3b8; }
-.word-card { background: #fff; border-radius: 24rpx; padding: 56rpx 32rpx; text-align: center; box-shadow: 0 8rpx 30rpx rgba(15,23,42,.06); min-height: 420rpx; }
-.word-status { font-size: 22rpx; color: #94a3b8; }
-.word-text { font-size: 64rpx; font-weight: 800; color: #1e293b; margin-top: 24rpx; }
-.word-phonetic { font-size: 28rpx; color: #64748b; margin-top: 12rpx; }
-.word-divider { height: 2rpx; background: #e2e8f0; margin: 32rpx 0; }
-.word-meaning { font-size: 36rpx; font-weight: 700; color: #2563eb; }
-.word-example { font-size: 26rpx; color: #64748b; margin-top: 20rpx; line-height: 1.8; }
-.word-tip { font-size: 24rpx; color: #cbd5e1; }
-.mark { flex: 1; font-size: 28rpx; padding: 20rpx 0; border-radius: 14rpx; color: #fff; font-weight: 700; }
-.mark.red { background: #ef4444; }
-.mark.amber { background: #f59e0b; }
-.mark.green { background: #16a34a; }
-.quiz-item { background: #fff; border-radius: 18rpx; padding: 26rpx; margin-bottom: 18rpx; box-shadow: 0 4rpx 16rpx rgba(15,23,42,.04); }
-.quiz-prompt { font-size: 30rpx; font-weight: 700; color: #1e293b; }
-.quiz-hint { font-size: 22rpx; color: #94a3b8; margin-top: 6rpx; }
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 20rpx 24rpx 180rpx;
+  background-color: var(--paper);
+  background-image: radial-gradient(120% 50% at 100% 0%, rgba(29, 63, 143, 0.08), transparent 62%);
+}
+
+/* 页眉：总掌握度数字，代替与导航栏重复的大标题 */
+.head { display: flex; align-items: flex-end; justify-content: space-between; padding: 16rpx 8rpx 24rpx; }
+.head-eyebrow { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.18em; color: var(--ink-3); }
+.head-num-row { display: flex; align-items: baseline; gap: 12rpx; margin-top: 8rpx; }
+.head-num { font-family: var(--font-display); font-size: 88rpx; line-height: 1; color: var(--accent-word); letter-spacing: -0.03em; font-variant-numeric: lining-nums tabular-nums; }
+.head-unit { font-size: 24rpx; color: var(--ink-2); }
+.head-sub { font-size: 22rpx; color: var(--ink-3); text-align: right; line-height: 1.7; padding-bottom: 8rpx; }
+
+/* 最近考核：紧凑成绩条 */
+.recent { background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 12rpx; padding: 20rpx 24rpx; margin-bottom: 20rpx; }
+.recent-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6rpx; }
+.recent-title { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.12em; color: var(--ink-3); }
+.recent-unit { font-size: 20rpx; color: var(--ink-3); }
+.history-row { display: flex; align-items: baseline; gap: 14rpx; font-size: 24rpx; padding: 10rpx 0; border-bottom: 2rpx solid var(--rule); }
+.history-row:last-child { border-bottom: none; padding-bottom: 0; }
+.history-name { flex: 1; color: var(--ink-2); }
+.history-score { color: var(--accent-word); font-weight: 700; font-variant-numeric: tabular-nums; }
+.history-time { color: var(--ink-3); font-size: 22rpx; font-variant-numeric: tabular-nums; }
+
+/* 分类卡：编号索引 + 单强调色，去掉重复描述与彩色边框 */
+.cat-list { display: flex; flex-direction: column; gap: 14rpx; }
+.cat-card { background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 12rpx; padding: 22rpx 24rpx 20rpx; transition: border-color 0.18s ease, background-color 0.18s ease; }
+.cat-top { display: flex; align-items: center; gap: 18rpx; }
+.cat-index { font-family: var(--font-display); font-size: 34rpx; color: var(--accent-word); letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; flex-shrink: 0; width: 52rpx; }
+.cat-title-wrap { flex: 1; min-width: 0; }
+.cat-name { font-size: 32rpx; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.cat-meta { font-size: 22rpx; color: var(--ink-3); margin-top: 4rpx; }
+.cat-count { font-size: 26rpx; color: var(--ink-2); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.cat-count-unit { font-size: 20rpx; color: var(--ink-3); }
+.cat-progress { display: flex; align-items: center; gap: 14rpx; margin-top: 16rpx; }
+.cat-track { flex: 1; height: 8rpx; background: rgba(29, 63, 143, 0.12); border-radius: 999rpx; overflow: hidden; }
+.cat-fill { height: 100%; background: var(--accent-word); border-radius: 999rpx; transition: width 0.4s var(--ease-out); }
+.cat-pct { font-family: var(--font-mono); font-size: 20rpx; color: var(--ink-3); width: 64rpx; text-align: right; flex-shrink: 0; }
+.cat-btns { display: flex; align-items: center; gap: 16rpx; margin-top: 16rpx; }
+.btn-primary { margin: 0; display: inline-flex; align-items: center; justify-content: center; height: 62rpx; line-height: 62rpx; padding: 0 30rpx; font-size: 24rpx; font-weight: 700; border-radius: 999rpx; background: var(--accent-word); color: #fff; }
+.btn-ghost { margin: 0; display: inline-flex; align-items: center; height: 62rpx; line-height: 62rpx; padding: 0 8rpx; font-size: 24rpx; background: transparent; color: var(--ink-3); }
+.btn-primary::after, .btn-ghost::after { border: none; }
+
+/* 记忆 / 考核页头 */
+.sub-head { display: flex; align-items: center; justify-content: space-between; padding: 12rpx 8rpx 18rpx; }
+.back { font-size: 26rpx; color: var(--accent-word); font-weight: 600; }
+.sub-title { font-family: var(--font-mono); font-size: 22rpx; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+.study-progress { height: 6rpx; background: rgba(29, 63, 143, 0.12); border-radius: 999rpx; overflow: hidden; margin-bottom: 22rpx; }
+.study-fill { height: 100%; background: var(--accent-word); border-radius: 999rpx; transition: width 0.35s var(--ease-out); }
+
+/* 单词卡：衬线大字 + 纸面，翻面内容渐显 */
+.word-card { position: relative; background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 16rpx; padding: 64rpx 36rpx 56rpx; text-align: center; min-height: 480rpx; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.word-status { position: absolute; top: 24rpx; right: 24rpx; display: inline-flex; align-items: center; gap: 8rpx; font-size: 22rpx; color: var(--ink-3); }
+.status-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--ink-3); }
+.word-status.s1 .status-dot { background: var(--accent-wrong); }
+.word-status.s2 .status-dot { background: #b45309; }
+.word-status.s3 .status-dot { background: var(--ok-green); }
+.word-text { font-family: var(--font-display); font-size: 78rpx; font-weight: 700; color: var(--ink); line-height: 1.1; letter-spacing: -0.02em; word-break: break-word; max-width: 100%; }
+.word-text.long { font-size: 58rpx; letter-spacing: -0.01em; }
+.word-phonetic { font-family: var(--font-mono); font-size: 26rpx; color: var(--ink-3); margin-top: 14rpx; }
+.word-divider { width: 72rpx; height: 4rpx; background: var(--accent-word); margin: 36rpx auto 28rpx; border-radius: 4rpx; }
+.word-meaning { font-size: 36rpx; font-weight: 700; color: var(--ink); line-height: 1.5; }
+.word-example-en { font-family: var(--font-display); font-style: italic; font-size: 27rpx; color: var(--ink-2); margin-top: 22rpx; line-height: 1.65; }
+.word-example { font-size: 24rpx; color: var(--ink-3); margin-top: 10rpx; line-height: 1.7; }
+.word-tip { font-size: 22rpx; color: var(--ink-3); letter-spacing: 0.08em; }
+
+/* 掌握度标记：浅底描边替代三块高饱和色块 */
+.mark-btns { display: flex; gap: 14rpx; margin-top: 22rpx; }
+.mark { flex: 1; margin: 0; height: 92rpx; line-height: 92rpx; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; border: 2rpx solid transparent; }
+.mark.red { color: #b91c1c; background: #fdf1ee; border-color: rgba(185, 28, 28, 0.28); }
+.mark.amber { color: #92400e; background: #fbf4e4; border-color: rgba(146, 64, 14, 0.26); }
+.mark.green { color: #166534; background: #eef7ef; border-color: rgba(22, 101, 52, 0.28); }
+.mark::after { border: none; }
+
+/* 考核 */
+.quiz-item { background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 12rpx; padding: 24rpx; margin-bottom: 16rpx; }
+.quiz-prompt { display: flex; align-items: baseline; gap: 14rpx; }
+.quiz-no { font-family: var(--font-display); font-size: 34rpx; color: var(--accent-word); line-height: 1; flex-shrink: 0; font-variant-numeric: lining-nums tabular-nums; }
+.quiz-qtext { font-size: 30rpx; font-weight: 700; color: var(--ink); line-height: 1.45; }
+.quiz-hint { font-size: 22rpx; color: var(--ink-3); margin-top: 6rpx; padding-left: 48rpx; }
 .quiz-options { display: flex; flex-direction: column; gap: 12rpx; margin-top: 18rpx; }
-.quiz-option { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 18rpx; border: 3rpx solid #e2e8f0; border-radius: 12rpx; }
-.quiz-option.chosen { border-color: #2563eb; background: #dbeafe; }
-.opt-key { width: 40rpx; height: 40rpx; flex-shrink: 0; border-radius: 8rpx; display: grid; place-items: center; background: #f1f5f9; font-weight: 700; font-size: 24rpx; color: #475569; }
-.opt-text { font-size: 26rpx; }
-.submit { margin-top: 12rpx; }
-.score-hero { text-align: center; padding: 56rpx 32rpx; border-radius: 20rpx; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; margin-bottom: 24rpx; }
-.score-num { font-size: 100rpx; font-weight: 850; line-height: 1; }
-.score-label { font-size: 26rpx; opacity: .9; margin-top: 14rpx; }
-.review-row { display: flex; justify-content: space-between; font-size: 26rpx; padding: 12rpx 0; border-bottom: 2rpx solid #f1f5f9; }
-.review-word { font-weight: 700; color: #1e293b; }
-.review-answer { color: #16a34a; }
-.review-empty { font-size: 26rpx; color: #16a34a; text-align: center; padding: 20rpx; }
+.quiz-option { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 18rpx; border: 2rpx solid var(--rule); border-radius: 10rpx; background: #fffefb; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.quiz-option.chosen { border-color: var(--accent-word); background: #eef2fb; }
+.opt-key { width: 44rpx; height: 44rpx; flex-shrink: 0; border-radius: 6rpx; display: grid; place-items: center; border: 2rpx solid var(--rule-strong); font-family: var(--font-mono); font-weight: 700; font-size: 22rpx; color: var(--ink-2); }
+.quiz-option.chosen .opt-key { background: var(--accent-word); border-color: var(--accent-word); color: #fff; }
+.opt-text { font-size: 26rpx; color: var(--ink); line-height: 1.5; }
+.quiz-count { text-align: center; font-size: 22rpx; color: var(--ink-3); margin: 22rpx 0 14rpx; font-variant-numeric: tabular-nums; }
+.submit { width: 100%; height: 88rpx; line-height: 88rpx; font-size: 28rpx; border-radius: 12rpx; }
+
+/* 成绩单：纸面大数字替代蓝紫渐变 */
+.score-hero { position: relative; background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 16rpx; padding: 44rpx 32rpx 36rpx; text-align: center; margin-bottom: 22rpx; overflow: hidden; }
+.score-hero::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8rpx; background: var(--accent-word); }
+.score-eyebrow { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.18em; color: var(--ink-3); }
+.score-row { display: flex; align-items: baseline; justify-content: center; gap: 10rpx; margin-top: 14rpx; }
+.score-num { font-family: var(--font-display); font-size: 132rpx; font-weight: 700; line-height: 1; color: var(--accent-word); letter-spacing: -0.04em; font-variant-numeric: lining-nums tabular-nums; }
+.score-total { font-size: 26rpx; color: var(--ink-3); }
+.score-label { font-size: 26rpx; color: var(--ink-2); margin-top: 12rpx; }
+.score-comment { font-size: 24rpx; color: var(--ink-3); margin-top: 10rpx; padding-top: 16rpx; border-top: 2rpx solid var(--rule); }
+
+.card { background: var(--paper-card); border: 2rpx solid var(--rule); border-radius: 12rpx; padding: 24rpx; margin-bottom: 22rpx; }
+.card-title { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.12em; color: var(--ink-3); margin-bottom: 12rpx; }
+.review-row { padding: 16rpx 0; border-bottom: 2rpx solid var(--rule); }
+.review-row:last-child { border-bottom: none; padding-bottom: 0; }
+.review-word { font-family: var(--font-display); font-size: 30rpx; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.review-line { font-size: 24rpx; line-height: 1.6; margin-top: 4rpx; }
+.review-line.ok { color: var(--ok-green); }
+.review-line.bad { color: #b91c1c; }
+.review-empty { font-size: 26rpx; color: var(--ok-green); text-align: center; padding: 20rpx; }
+.quiz-btns { display: flex; gap: 14rpx; }
+.quiz-btns .btn-primary, .quiz-btns .btn-ghost { flex: 1; height: 84rpx; line-height: 84rpx; font-size: 28rpx; border-radius: 12rpx; justify-content: center; }
+.quiz-btns .btn-primary { background: var(--accent-word); color: #fff; }
+.quiz-btns .btn-ghost { background: transparent; border: 2rpx solid var(--rule-strong); color: var(--ink-2); }
+
+/* 入场与降级 */
+@media (prefers-reduced-motion: no-preference) {
+  .cat-card { animation: rise 0.34s var(--ease-out) both; }
+  .cat-card:nth-child(2) { animation-delay: 40ms; }
+  .cat-card:nth-child(3) { animation-delay: 80ms; }
+  .cat-card:nth-child(4) { animation-delay: 120ms; }
+  .cat-card:nth-child(5) { animation-delay: 160ms; }
+  .cat-card:nth-child(n + 6) { animation-delay: 200ms; }
+  .word-reveal { animation: fade 0.28s var(--ease-out) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14rpx); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; transform: translateY(8rpx); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-card, .word-reveal { animation: none; }
+  .cat-fill, .study-fill { transition: none; }
+}
+
+/* H5 交互态 */
+/* #ifdef H5 */
+@media (hover: hover) {
+  .cat-card:hover, .quiz-option:hover, .word-card:hover { border-color: var(--rule-strong); }
+  .quiz-option:hover { background: #faf7f0; }
+  .quiz-option.chosen:hover { background: #eef2fb; }
+  .btn-primary:hover { background: #17357a; }
+  .btn-ghost:hover { color: var(--ink); }
+  .mark.red:hover { background: #fbe7e1; }
+  .mark.amber:hover { background: #f8edd5; }
+  .mark.green:hover { background: #e3f1e6; }
+}
+.cat-card:focus-visible, .quiz-option:focus-visible, .word-card:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible, .mark:focus-visible, .back:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
+/* #endif */
+
+/* PC 宽屏：分类两列网格，记忆卡与考核保持舒适阅读宽度 */
+@media (min-width: 768px) {
+  .cat-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
+  .quiz-item, .word-card { max-width: 680px; margin-left: auto; margin-right: auto; }
+  .mark-btns, .quiz-btns { max-width: 680px; margin-left: auto; margin-right: auto; }
+  .submit { max-width: 680px; margin-left: auto; margin-right: auto; }
+}
 </style>
