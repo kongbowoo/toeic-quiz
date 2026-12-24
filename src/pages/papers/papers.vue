@@ -55,9 +55,9 @@ function toggleCurve(id) {
 <template>
   <view class="page">
     <view class="head">
-      <view class="head-eyebrow">PAPERS · 模考</view>
-      <view class="head-title">真题卷模考</view>
-      <view class="head-sub">真题卷与仿真卷 · 讲解模式无需考试，可直接查看逐题解析</view>
+      <view class="head-eyebrow">PAPERS · TOEIC READING</view>
+      <view class="head-title">五套完整试卷</view>
+      <view class="head-sub">真题卷与仿真卷 · 讲解无需考试，可直接翻阅</view>
     </view>
 
     <view class="paper-list">
@@ -79,7 +79,7 @@ function toggleCurve(id) {
         <view class="paper-desc">Part 5 · 6 · 7 共 100 题 · 75 分钟</view>
         <view class="paper-btns">
           <button class="btn-primary" @tap="startPaper(p.id)">{{ p.attempts ? '重考此卷' : '开始模考' }}</button>
-          <button class="btn-link" @tap="explainPaper(p.id)">直接看讲解</button>
+          <button class="btn-link" @tap="explainPaper(p.id)">逐题讲解</button>
           <button class="btn-ghost" @tap="toggleCurve(p.id)">进步曲线</button>
         </view>
 
