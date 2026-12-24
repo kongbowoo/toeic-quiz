@@ -37,6 +37,23 @@ page {
 }
 
 /* #ifdef H5 */
+/* 允许正文文本选中复制（uni-app H5 基础样式默认在 html,body 上禁用 user-select） */
+html, body, uni-page, uni-page-wrapper, uni-page-body, .page {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  user-select: text;
+}
+/* 交互控件不参与选中，避免点击/长按误选 */
+uni-button, .uni-tabbar, .tabs, .tab, .chip, .part-tab, .part-pill, .sheet-item,
+.sheet-toggle, .opt-key, .mark, .badge, .back, .leave-link, .submit-link {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+::selection { background: rgba(29, 63, 143, 0.18); color: inherit; }
+/* #endif */
+
+/* #ifdef H5 */
 /* PC 宽屏：内容限宽居中，避免移动端布局被拉伸到整屏 */
 @media (min-width: 768px) {
   html, body { background: #e7e2d6; }

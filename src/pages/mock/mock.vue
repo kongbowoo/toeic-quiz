@@ -305,6 +305,10 @@ function goExplain() {
   const q = paperId.value ? `paper=${paperId.value}` : (Number.isInteger(examSeed) ? `seed=${examSeed}` : '');
   uni.navigateTo({ url: `/pages/explain/explain${q ? '?' + q : ''}` });
 }
+function goBack() {
+  if (getCurrentPages().length > 1) uni.navigateBack();
+  else uni.switchTab({ url: '/pages/index/index' });
+}
 
 onUnload(() => clearTimer());
 </script>
@@ -313,6 +317,9 @@ onUnload(() => clearTimer());
   <view class="page">
     <!-- 入口 -->
     <view v-if="stage === 'setup'">
+      <!-- #ifdef H5 -->
+      <view class="nav-back" @tap="goBack">← 返回</view>
+      <!-- #endif -->
       <view class="head">
         <view class="head-title">{{ paperId ? paperTitle : '随机模考' }}</view>
         <view class="head-sub">{{ paperId ? '本卷 100 题，全真模拟考试节奏' : '系统随机抽取 100 题，全真模拟考试节奏' }}</view>
@@ -432,6 +439,8 @@ export default {
 
 <style scoped>
 .page { min-height: 100vh; box-sizing: border-box; padding: 20rpx 24rpx 180rpx; background-color: var(--paper); background-image: radial-gradient(120% 50% at 100% 0%, rgba(29, 63, 143, 0.08), transparent 62%); }
+.nav-back { display: inline-block; font-family: var(--font-mono); font-size: 24rpx; color: var(--ink-3); padding: 8rpx 4rpx 16rpx; }
+.nav-back:hover { color: var(--accent-word); }
 .head { padding: 12rpx 8rpx 24rpx; }
 .head-title { font-family: var(--font-display); font-size: 48rpx; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.25; }
 .head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 8rpx; }

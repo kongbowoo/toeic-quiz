@@ -15,6 +15,12 @@ function switchMode(m) {
   error.value = '';
 }
 
+function goBack() {
+  const pages = getCurrentPages();
+  if (pages.length > 1) uni.navigateBack();
+  else uni.switchTab({ url: '/pages/index/index' });
+}
+
 async function submit() {
   if (busy.value) return;
   error.value = '';
@@ -43,6 +49,7 @@ async function submit() {
 <template>
 <!-- #ifdef H5 -->
   <view class="page">
+    <view class="nav-back" @tap="goBack">← 返回</view>
     <view class="head">
       <view class="head-title">跨设备同步</view>
       <view class="head-sub">登录同一账号，练习进度、错题本与模考成绩自动同步</view>
@@ -82,6 +89,8 @@ async function submit() {
 
 <style scoped>
 .page { min-height: 100vh; box-sizing: border-box; padding: 20rpx 24rpx 120rpx; background-color: var(--paper); background-image: radial-gradient(120% 50% at 100% 0%, rgba(29, 63, 143, 0.08), transparent 62%); }
+.nav-back { display: inline-block; font-family: var(--font-mono); font-size: 24rpx; color: var(--ink-3); padding: 8rpx 4rpx 16rpx; }
+.nav-back:hover { color: var(--accent-word); }
 .head { padding: 16rpx 8rpx 28rpx; }
 .head-title { font-family: var(--font-display); font-size: 48rpx; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.25; }
 .head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 10rpx; line-height: 1.7; }

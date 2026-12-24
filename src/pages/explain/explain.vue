@@ -81,6 +81,9 @@ onLoad((options) => {
 
 <template>
   <view class="page">
+    <!-- #ifdef H5 -->
+    <view class="nav-back" @tap="goPapers">← 返回</view>
+    <!-- #endif -->
     <view class="head">
       <view class="head-eyebrow">EXPLANATION · 逐题讲解</view>
       <view class="head-title">{{ paperTitle }}</view>
@@ -192,13 +195,18 @@ onLoad((options) => {
 <script>
 export default {
   methods: {
-    goPapers() { uni.navigateBack(); },
+    goPapers() {
+      if (getCurrentPages().length > 1) uni.navigateBack();
+      else uni.switchTab({ url: '/pages/papers/papers' });
+    },
   },
 };
 </script>
 
 <style scoped>
 .page { min-height: 100vh; box-sizing: border-box; padding: 20rpx 24rpx 180rpx; background-color: var(--paper); background-image: radial-gradient(120% 50% at 100% 0%, rgba(29, 63, 143, 0.08), transparent 62%); }
+.nav-back { display: inline-block; font-family: var(--font-mono); font-size: 24rpx; color: var(--ink-3); padding: 8rpx 4rpx 16rpx; }
+.nav-back:hover { color: var(--accent-word); }
 .head { padding: 12rpx 8rpx 24rpx; }
 .head-eyebrow { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.16em; color: var(--ink-3); }
 .head-title { font-family: var(--font-display); font-size: 48rpx; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.25; margin-top: 8rpx; }
