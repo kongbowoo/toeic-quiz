@@ -27,6 +27,10 @@
     {
       "path": "pages/words/words",
       "style": { "navigationBarTitleText": "单词记忆", "enablePullDownRefresh": false }
+    },
+    {
+      "path": "pages/explain/explain",
+      "style": { "navigationBarTitleText": "试卷讲解", "enablePullDownRefresh": false }
     }
   ],
   "globalStyle": {

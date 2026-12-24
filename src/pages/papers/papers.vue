@@ -38,6 +38,12 @@ function startPaper(id) {
   });
 }
 
+function explainPaper(id) {
+  uni.navigateTo({
+    url: `/pages/explain/explain?paper=${id}`,
+  });
+}
+
 function toggleCurve(id) {
   curveVisible.value[id] = !curveVisible.value[id];
   if (curveVisible.value[id]) {
@@ -73,6 +79,7 @@ function toggleCurve(id) {
         <view class="paper-desc">Part 5 · 6 · 7 共 100 题 · 75 分钟</view>
         <view class="paper-btns">
           <button class="btn-primary" @tap="startPaper(p.id)">{{ p.attempts ? '重考此卷' : '开始模考' }}</button>
+          <button class="btn-link" @tap="explainPaper(p.id)">讲解模式</button>
           <button class="btn-ghost" @tap="toggleCurve(p.id)">进步曲线</button>
         </view>
 
@@ -124,9 +131,10 @@ function toggleCurve(id) {
 
 /* 操作区：次要动作降级为文字链，只保留一个强调按钮 */
 .paper-btns { display: flex; align-items: center; gap: 16rpx; margin-top: 20rpx; padding-top: 16rpx; border-top: 2rpx solid var(--rule); }
-.btn-primary { order: 2; margin: 0; display: inline-flex; align-items: center; justify-content: center; height: 64rpx; line-height: 64rpx; padding: 0 34rpx; font-size: 24rpx; font-weight: 700; border-radius: 999rpx; background: var(--accent-word); color: #fff; }
+.btn-primary { order: 3; margin: 0; display: inline-flex; align-items: center; justify-content: center; height: 64rpx; line-height: 64rpx; padding: 0 30rpx; font-size: 24rpx; font-weight: 700; border-radius: 999rpx; background: var(--accent-word); color: #fff; }
+.btn-link { order: 2; margin: 0; display: inline-flex; align-items: center; height: 64rpx; line-height: 64rpx; padding: 0 8rpx; font-size: 24rpx; background: transparent; color: var(--accent-word); }
 .btn-ghost { order: 1; margin: 0; margin-right: auto; display: inline-flex; align-items: center; height: 64rpx; line-height: 64rpx; padding: 0 8rpx; font-size: 24rpx; background: transparent; color: var(--ink-3); }
-.btn-primary::after, .btn-ghost::after { border: none; }
+.btn-primary::after, .btn-ghost::after, .btn-link::after { border: none; }
 
 /* 进步曲线 */
 .curve-box { margin-top: 20rpx; padding-top: 18rpx; border-top: 2rpx dashed var(--rule); }
@@ -154,8 +162,9 @@ function toggleCurve(id) {
   .paper-card:hover { border-color: var(--rule-strong); }
   .btn-primary:hover { background: #17357a; }
   .btn-ghost:hover { color: var(--ink); }
+  .btn-link:hover { color: #17357a; }
 }
-.paper-card:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
+.paper-card:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible, .btn-link:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
 /* #endif */
 
 /* PC 宽屏：三列并排，避免单列被拉宽 */

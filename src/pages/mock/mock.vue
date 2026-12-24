@@ -301,6 +301,10 @@ function restart() {
   }
   resetExam();
 }
+function goExplain() {
+  const q = paperId.value ? `paper=${paperId.value}` : (Number.isInteger(examSeed) ? `seed=${examSeed}` : '');
+  uni.navigateTo({ url: `/pages/explain/explain${q ? '?' + q : ''}` });
+}
 
 onUnload(() => clearTimer());
 </script>
@@ -406,7 +410,8 @@ onUnload(() => clearTimer());
         </view>
       </view>
       <view class="result-btns">
-        <button class="btn-primary" @tap="restart">再来一次</button>
+        <button class="btn-primary" @tap="goExplain">查看逐题讲解</button>
+        <button class="btn-ghost" @tap="restart">再来一次</button>
         <button class="btn-ghost" v-if="paperId" @tap="goPapers">返回试卷列表（看进步曲线）</button>
         <button class="btn-ghost" @tap="uniSwitchTab">回到首页</button>
         <button class="btn-ghost" @tap="goWrong">查看错题本</button>
