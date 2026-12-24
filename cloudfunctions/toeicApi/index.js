@@ -11,8 +11,8 @@ const app = cloudbase.init({
 });
 const db = app.rdb();
 const TOKEN_DAYS = 180;
-// 云函数私有密钥：签发的 token 无需存入数据库，避免匿名密钥读到 token 表
-const TOKEN_SECRET = 'TOEIC_SECRET_PLACEHOLDER';
+// 云函数私有密钥：由部署环境变量 TOKEN_SECRET 注入，不写入代码仓库
+const TOKEN_SECRET = process.env.TOKEN_SECRET || '';
 
 // 网关会自行注入 CORS 头；云函数不能再返回 Allow-Origin，否则出现重复值
 const HEADERS = {
@@ -109,6 +109,7 @@ async function setProgress(event) {
 
 exports.main = async (event) => {
   if (!event || event.action === 'options') return reply({ ok: true });
+  if (!TOKEN_SECRET) return fail('服务未配置签名密钥');
   try {
     switch (event.action) {
       case 'register': return await register(event);
