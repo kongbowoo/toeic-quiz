@@ -38,6 +38,20 @@ npm test                   # 运行逻辑层单元测试（57 项）
 
 构建产物为纯静态资源，可部署到任意静态网站托管服务；小程序产物导入对应平台的开发者工具即可预览与上传。
 
+## 界面预览
+
+桌面端（宽屏自适应居中）与移动端共用同一套「纸感编辑风」设计令牌。
+
+![桌面端首页](docs/screenshots/home-desktop.png)
+
+| 学习台 | 专项练习 | 试卷列表 |
+|---|---|---|
+| ![学习台](docs/screenshots/home-mobile.png) | ![专项练习](docs/screenshots/practice-mobile.png) | ![试卷列表](docs/screenshots/papers-mobile.png) |
+
+| 逐题讲解 | 错题本 | 单词记忆 |
+|---|---|---|
+| ![逐题讲解](docs/screenshots/explain-mobile.png) | ![错题本](docs/screenshots/wrong-mobile.png) | ![单词记忆](docs/screenshots/words-mobile.png) |
+
 ## 项目结构
 
 ```
