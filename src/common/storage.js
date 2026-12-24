@@ -9,6 +9,7 @@ const KEYS = {
   // 单词功能独立存储，不影响原有答题记录与学习进度
   words: 'toeic.words',
   wordsQuiz: 'toeic.words.quiz',
+  pendingRedo: 'toeic.pending.redo',
 };
 
 // 进行中的答题状态：刷新/重进页面后恢复
@@ -100,6 +101,13 @@ export function createStore(injected = null, onChange = null) {
       if (!Object.prototype.hasOwnProperty.call(SESSION_KEYS, name)) return;
       try { remove(SESSION_KEYS[name]); } catch { /* ignore */ }
       if (onChange) onChange(SESSION_KEYS[name]);
+    },
+    // tabBar 页之间 switchTab 不能带 query，用一次性键传递待重做的错题 ID
+    setPendingRedo(id) { write(KEYS.pendingRedo, id); },
+    takePendingRedo() {
+      const id = read(KEYS.pendingRedo, null);
+      try { remove(KEYS.pendingRedo); } catch { /* ignore */ }
+      return id;
     },
     clearAll() {
       Object.values(KEYS).concat(Object.values(SESSION_KEYS)).forEach(k => {

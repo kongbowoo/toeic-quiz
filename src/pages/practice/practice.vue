@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import { getStore } from '../../common/store-factory.js';
 import { buildPractice, getPassageById, getQuestionById } from '../../common/exam.js';
 // #ifdef H5
@@ -98,14 +98,24 @@ function restore(options) {
   return false;
 }
 
+function enterRedo(id, fresh) {
+  const q = getQuestionById(id);
+  if (!q) return false;
+  redoMode.value = true;
+  part.value = q.part;
+  questions.value = [q];
+  index.value = 0;
+  chosen.value = null;
+  answered.value = false;
+  correctCount.value = 0;
+  if (fresh) store.clearSession(SESSION);
+  return true;
+}
+
 onLoad((options) => {
   if (options && options.id) {
-    // 错题重做：单题模式
-    const q = getQuestionById(options.id);
-    if (q) {
-      redoMode.value = true;
-      part.value = q.part;
-      questions.value = [q];
+    // 错题重做：单题模式（H5 刷新时从 URL 恢复进度）
+    if (enterRedo(options.id, false)) {
       restore(options);
       return;
     }
@@ -121,7 +131,7 @@ onLoad((options) => {
   if (getToken()) {
     // 本地无进度但已登录：拉取云端进度后再恢复（直接打开练习页也能接上）
     pullAndApply().then(() => {
-      if (touched) return;
+      if (touched || redoMode.value) return;
       const s = store.getSession(SESSION);
       if (s && s.mode === 'part' && !urlPart && [5, 6, 7].includes(s.part) && s.part !== part.value) {
         part.value = s.part;
@@ -135,6 +145,15 @@ onLoad((options) => {
     }).catch(() => {});
   }
   // #endif
+});
+
+// 从错题本 switchTab 过来时触发 onShow（已加载过的 tab 页不会再次 onLoad）
+onShow(() => {
+  const pending = store.takePendingRedo();
+  if (!pending || redoMode.value) return;
+  if (enterRedo(pending, true)) {
+    saveProgress();
+  }
 });
 
 const current = computed(() => questions.value[index.value]);
@@ -164,7 +183,7 @@ function next() {
     if (redoMode.value) {
       store.clearSession(SESSION);
       uni.showToast({ title: '重做完成', icon: 'success' });
-      setTimeout(() => uni.navigateBack(), 800);
+      setTimeout(() => uni.switchTab({ url: '/pages/wrong/wrong' }), 800);
     } else {
       uni.showModal({
         title: '练习完成',

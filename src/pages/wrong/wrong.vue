@@ -41,7 +41,9 @@ function removeWrong(id) {
   refresh();
 }
 function redo(id) {
-  uni.navigateTo({ url: `/pages/practice/practice?id=${id}` });
+  // practice 是 tabBar 页，navigateTo 会被拦截；先存待重做题，再 switchTab
+  store.setPendingRedo(id);
+  uni.switchTab({ url: '/pages/practice/practice' });
 }
 onShow(refresh);
 </script>
