@@ -1,91 +1,78 @@
-# 托业阅读学习 · uni-app 双端版
+# 托业阅读学习 · TOEIC Reading Practice
 
-一套代码，同时输出**微信小程序**和 **H5 网页**。基于 uni-app + Vue 3 + Vite。
+一套基于 **uni-app + Vue 3 + Vite** 的托业（TOEIC）阅读学习应用，一套代码可同时构建 **H5 网页**与**小程序**。面向个人刷题与系统复习，覆盖练习、模考、错题、单词与逐题讲解。
 
-## 项目信息
+## 功能特性
 
-- 微信小程序 AppID：`wx0581dd0dc872b178`（已配置在 `src/manifest.json`）
-- 功能模块：首页仪表盘、专项练习（Part 5/6/7）、随机模考、往年试卷模考、错题本、单词记忆（15 类主题 / 3000 词 / 翻卡记忆 / 分类考核）、跨设备同步
-- 数据持久化：两端均本地存储；H5 登录后可把答题进度、错题本、模考成绩、进行中的答题状态与单词学习进度同步到云端。单词功能使用独立存储键，不影响原有学习进度。
+- **专项练习**：按 Part 5 / Part 6 / Part 7 分组逐题作答，提交后即时查看解析
+- **随机模考**：可复现 seed 抽题，限时作答与自动评分，换算托业分数
+- **完整试卷**：5 套互不重复的 100 题试卷（30 + 16 + 54），支持重考对比与进步曲线
+- **逐题讲解**：免考直达，逐题分析文章体裁与关键句、选项辨析、考点拆解
+- **错题本**：自动收集错题，按 Part 或知识点筛选，支持展开解析、单题重做与掌握后移除
+- **单词记忆**：15 类主题约 3000 词，翻卡记忆 + 分类考核，记录掌握度
+- **进度持久化**：答题、模考、单词记忆与考核状态均本地持久化，刷新后继续作答
+- **数据同步**：预留可选的服务端同步接口，本地存储为主、云端按需合并
 
-## 一、导入微信开发者工具（发布小程序）
+## 技术栈
 
-1. 安装 [微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)
-2. 打开工具 → 导入项目 → 目录选择：`dist/build/mp-weixin`
-3. AppID 会自动读取为 `wx0581dd0dc872b178`（也可手动填写）
-4. 点击「编译」预览；确认无误后点「上传」
-5. 登录 [微信公众平台](https://mp.weixin.qq.com/) → 版本管理 → 提交审核 → 审核通过后发布
+| 层次 | 选型 |
+|---|---|
+| 框架 | uni-app（Vue 3 + Vite） |
+| 状态与存储 | 浏览器 / 小程序本地存储，纯逻辑层可独立 Node 测试 |
+| 样式 | 纸感编辑风设计令牌，响应式适配手机与 PC 宽屏 |
+| 测试 | Node 内置测试运行器（单元测试）+ Playwright（端到端） |
 
-> 上传和提审必须用你自己的微信账号扫码登录，我不能代操作。
-
-## 二、H5 网页版
-
-```bash
-npm run dev:h5      # 本地开发预览
-npm run build:h5    # 构建，产物在 dist/build/h5
-```
-
-PC 浏览器可直接访问：宽屏下内容自动限宽居中（960px），首页统计卡与快速入口切换为四列；手机端保持原两列布局。
-
-### 已部署到 CloudBase 静态托管
-
-- **访问地址（短链）**：https://tinyurl.com/2xlj7bu3
-- **完整地址**：https://smooth-lamprey-d2gzjz5dpaacb15f4-1566805843.tcloudbaseapp.com/
-- **环境 ID**：`smooth-lamprey-d2gzjz5dpaacb15f4`（体验版，上海 ap-shanghai）
-- **部署方式**：本地 `npm run build:h5` 后，通过 CloudBase MCP `manageHosting(action=upload, isDir=true)` 上传 `dist/build/h5` 到根路径
-- **控制台**：https://tcb.cloud.tencent.com/dev?envId=smooth-lamprey-d2gzjz5dpaacb15f4#/static-hosting
-
-更新线上版本：重新构建后用同样命令上传即可；CDN 有数分钟缓存，可在 URL 后加随机参数（`?v=时间戳`）强制刷新。
-
-### 跨设备同步（H5）
-
-- 在首页点「登录以跨设备同步学习进度」，用用户名（3-32 位字母/数字/下划线）和密码（至少 8 位）注册或登录；小程序端仍为本地存储
-- 登录后本地变更防抖 1.5 秒推送云端；进入首页/重新登录时拉取云端覆盖本地
-- 云端接口：`POST https://smooth-lamprey-d2gzjz5dpaacb15f4-1566805843.ap-shanghai.app.tcloudbase.com/api`，请求体用 `action` 分发：`register` / `login` / `getProgress` / `setProgress`
-- 云函数：`cloudfunctions/toeicApi`（Nodejs24.11），网关路由 `/api`，`upstreamResourceType=SCF`、`auth=false`
-- PostgreSQL 表：`toeic_users`（账号）、`toeic_progress`（进度）；迁移 SQL 在 `cloudbase/migrations/`
-- 密码用 scrypt 加盐哈希；登录令牌为云函数私钥 HMAC 签名，不落库。这是个人学习站，不是高安全场景，请勿复用密码
-
-## 三、日常开发
+## 快速开始
 
 ```bash
 npm install                # 安装依赖
-npm run dev:mp-weixin      # 开发模式（微信端）
-npm run build:mp-weixin    # 构建微信端
-npm test                   # 运行逻辑层单元测试（48 项）
+
+npm run dev:h5             # 本地开发预览（H5）
+npm run build:h5           # 构建 H5，产物在 dist/build/h5
+
+npm run dev:mp-weixin      # 本地开发预览（小程序）
+npm run build:mp-weixin    # 构建小程序，产物在 dist/build/mp-weixin
+
+npm test                   # 运行逻辑层单元测试（57 项）
 ```
 
-## 四、项目结构
+构建产物为纯静态资源，可部署到任意静态网站托管服务；小程序产物导入对应平台的开发者工具即可预览与上传。
+
+## 项目结构
 
 ```
 src/
-  common/           # 纯逻辑层（可直接 Node 测试）
-    data.js         # 题库：Part5/6/7（500 题）+ 5 套互不重复的试卷（3 仿真 + 2 真题）
-    scoring.js      # 评分与托业分数换算
-    exam.js         # 组卷与抽题
-    exam-state.js   # 考试会话状态机
-    exam-engine.js  # 考试引擎（随机卷/往年卷共用）
-    storage.js      # 存储适配层（uni API + 变更钩子）
-    cloud-config.js # 云端接口地址
-    cloud.js        # H5 账号与进度请求
-    sync.js         # H5 防抖推送 / 拉取覆盖
-    store-factory.js# 双端 store 入口
-    stats.js        # 学习统计
-    words-data.js   # 全量词库（15 类约 3000 词）
-    words.js        # 单词记忆与考核逻辑
-  pages/            # 七大页面（Vue SFC，含登录页与单词页）
-  pages.json        # 路由 + tabBar 配置
-  manifest.json     # AppID 与各端配置
-cloudfunctions/
-  toeicApi/         # 账号 + 进度同步云函数
-cloudbase/migrations/ # PostgreSQL 迁移记录
-tests/              # Node 单元测试
+  common/             # 纯逻辑层，可直接在 Node 中测试
+    data.js           # 题库：Part5/6/7 共 500 题 + 110 篇短文 + 5 套试卷
+    words-data.js     # 全量词库（15 类约 3000 词）
+    words.js          # 单词记忆与考核逻辑
+    exam.js           # 组卷与抽题
+    exam-state.js     # 考试会话状态机
+    exam-engine.js    # 考试引擎（随机卷 / 试卷共用）
+    scoring.js        # 评分与分数换算
+    stats.js          # 学习统计
+    storage.js        # 存储适配层（含变更钩子）
+    store-factory.js  # 双端 store 入口
+    sync.js           # 本地与服务端进度同步
+    explain.js        # 逐题讲解：文章分析、选项辨析、考点拆解
+    cloud.js          # 可选同步接口封装
+    cloud-config.js   # 接口地址与存储键配置
+  pages/              # 页面（Vue SFC）
+    index/            # 学习仪表盘
+    practice/         # 专项练习与错题重做
+    mock/             # 限时模考
+    papers/           # 试卷列表与成绩
+    explain/          # 逐题讲解
+    wrong/            # 错题本
+    words/            # 单词记忆与考核
+    login/            # 账号登录（用于跨设备同步）
+  pages.json          # 路由与 tabBar 配置
+  manifest.json       # 各端构建配置
+  App.vue             # 全局样式与设计令牌
+tests/                # 单元测试
 ```
 
-## 五、题库说明
+## 题库与词库说明
 
-题目为**原创仿真题**，非真实托业真题。三套往年卷（2022/2023/2024）由题库按真实题型配额（Part5 30 / Part6 16 / Part7 54）组合，支持重考对比与进步曲线。后续可在 `src/common/data.js` 扩充题目。
-
-## 六、词库来源
-
-单词数据取自「印帐多益单字资料集」（CC BY-SA 4.0），经繁简转换、筛选与分类整理，仅用于学习用途。原始数据源：https://zifu-digital.web.app/articles/toeic-word-list
+- 题目为**原创仿真题**，非真实托业真题。5 套试卷按真题蓝图（Part 5 30 题 / Part 6 16 题 / Part 7 54 题）组卷，彼此题目零重复；如需扩充，编辑 `src/common/data.js`。
+- 单词数据取自「印帐多益单字资料集」（CC BY-SA 4.0），经繁简转换、筛选与分类整理，仅用于学习用途。原始数据源：https://zifu-digital.web.app/articles/toeic-word-list
