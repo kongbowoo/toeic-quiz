@@ -118,6 +118,8 @@ export function analyzePassage(question, allQuestions = []) {
     sentences = sentences.map((s, i) => (i === 0 ? { ...s, key: true } : s));
     keyCount = 1;
   }
+  const sentenceCount = sentences.length;
+  const wordCount = (String(passage.text).match(/[A-Za-z][A-Za-z'’-]*/g) || []).length;
   return {
     id: passage.id,
     part: passage.part,
@@ -127,13 +129,104 @@ export function analyzePassage(question, allQuestions = []) {
     sentences,
     keyCount,
     questionCount: siblings.length,
+    sentenceCount,
+    wordCount,
+  };
+}
+
+// 从中文解析中提取原句译文：只认引号内含足量中文、且带中文标点的片段，避免把单词释义或英文引文误当译文
+export function extractZhTranslation(explanation) {
+  const s = String(explanation || '');
+  const cands = [...s.matchAll(/[“"「]([^”"」]{6,240})[”"」]/g)].map(m => m[1].trim());
+  return cands.find(c => {
+    const zh = (c.match(/[\u4e00-\u9fff]/g) || []).length;
+    const en = (c.match(/[A-Za-z]/g) || []).length;
+    return zh >= 6 && zh >= en && /[，。；！？、]/.test(c) && /[。！？]$/.test(c);
+  }) || '';
+}
+
+// 空格占位符：下划线（Part5 填空题干 / Part6 短文中的 (n)___）与 OCR 残留的 $_$ / $\_$
+const BLANK_RE = /_{2,}|\$\\?_\$/;
+
+// 把句子按答案位置切成片段，便于页面高亮正确答案
+function splitAround(sentence, re, answerText) {
+  const m = String(sentence).match(re);
+  if (!m) return null;
+  const i = m.index;
+  return [
+    { text: sentence.slice(0, i), ans: false },
+    { text: answerText, ans: true },
+    { text: sentence.slice(i + m[0].length), ans: false },
+  ].filter(p => p.text !== '');
+}
+
+// 句子解析：还原与本题相关的完整句（填入正确答案），并给出上下文与定位信息
+export function analyzeSentence(question, passage = null) {
+  const info = TOPIC_INFO[question.topic] || { name: question.topic || '综合考点', tip: '结合题干与上下文逐项排除。' };
+  const answerText = question.options[question.answer] || '';
+  // 只有 Part7 的解析才会引述原文译文；Part5/6 解析引号内多为词义，展示会误导
+  const zh = question.part === 7 ? extractZhTranslation(question.explanation) : '';
+  let before = '';
+  let after = '';
+  let segments = null;
+  let raw = '';
+  let filled = false;
+  let label = '';
+
+  if (question.part === 5) {
+    label = '题干句子';
+    raw = String(question.question || '').trim();
+    segments = splitAround(raw, BLANK_RE, answerText);
+    filled = !!segments;
+  } else {
+    const sents = passage?.sentences || [];
+    let idx = -1;
+    let blank = null;
+    if (question.part === 6) {
+      label = '空格所在句';
+      const m = String(question.question || '').match(/\((\d)\)/);
+      blank = m ? m[1] : null;
+      if (blank) idx = sents.findIndex(s => new RegExp(`\\(${blank}\\)___`).test(s.text));
+      if (idx >= 0) {
+        raw = sents[idx].text;
+        segments = splitAround(raw, new RegExp(`\\(${blank}\\)___`), answerText);
+        filled = !!segments;
+      }
+    } else {
+      label = '原文定位句';
+    }
+    if (idx < 0) idx = sents.findIndex(s => s.key);
+    if (idx < 0) idx = 0;
+    if (!raw && sents[idx]) {
+      raw = sents[idx].text;
+      if (question.part === 7) segments = [{ text: raw, ans: false }];
+      filled = question.part === 7;
+    }
+    before = idx > 0 ? sents[idx - 1]?.text || '' : '';
+    after = idx + 1 < sents.length ? sents[idx + 1]?.text || '' : '';
+  }
+
+  return {
+    part: question.part,
+    label,
+    answerText,
+    before,
+    after,
+    segments: segments || [{ text: raw || String(question.question || ''), ans: false }],
+    filled,
+    zh,
+    tip: info.tip,
   };
 }
 
 // 选项辨析：标出正确项、词形标签、与其他选项的形式差异
 export function analyzeOptions(question) {
   const correct = Number(question.answer);
-  const forms = (question.options || []).map(o => wordForm(o, question.question));
+  const forms = (question.options || []).map(o => {
+    // Part6 的整句插入选项不做词形标注，避免把句子误判成短语搭配
+    if (question.part === 6 && String(o).trim().split(/\s+/).length >= 4) return '';
+    return wordForm(o, question.question);
+  });
   const correctForm = forms[correct];
   return (question.options || []).map((text, i) => {
     const form = question.part === 7 ? '' : forms[i];
@@ -168,11 +261,13 @@ export function analyzePoint(question) {
 
 // 整题讲解
 export function explainQuestion(question, allQuestions = []) {
+  const passage = analyzePassage(question, allQuestions);
   return {
     id: question.id,
     part: question.part,
     question: question.question,
-    passage: analyzePassage(question, allQuestions),
+    passage,
+    sentence: analyzeSentence(question, passage),
     options: analyzeOptions(question),
     point: analyzePoint(question),
   };

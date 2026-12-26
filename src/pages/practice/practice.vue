@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import { getStore } from '../../common/store-factory.js';
 import { buildPractice, getPassageById, getQuestionById } from '../../common/exam.js';
+import { explainQuestion } from '../../common/explain.js';
 import { getToken } from '../../common/cloud.js';
 import { pullAndApply } from '../../common/sync.js';
 
@@ -147,6 +148,8 @@ onShow(() => {
 const current = computed(() => questions.value[index.value]);
 const passage = computed(() => current.value?.passageId ? getPassageById(current.value.passageId) : null);
 const isCorrect = computed(() => chosen.value === current.value?.answer);
+// 提交后生成完整解答：句子解析 + 文章解析 + 选项辨析 + 考点拆解
+const detail = computed(() => (answered.value && current.value ? explainQuestion(current.value, questions.value) : null));
 
 function select(i) {
   if (answered.value) return;
@@ -211,7 +214,7 @@ function switchPart(p) {
     <view class="head">
       <view class="head-eyebrow">{{ redoMode ? 'REDO · 错题重做' : 'PRACTICE · 专项练习' }}</view>
       <view class="head-title">{{ redoMode ? '错题重做' : '专项练习 · Part ' + part }}</view>
-      <view class="head-sub">{{ redoMode ? '重新作答这道错题' : '逐题作答，提交后即时查看解析' }}</view>
+      <view class="head-sub">{{ redoMode ? '重新作答这道错题' : '逐题作答，提交后查看句子解析与文章解析' }}</view>
     </view>
 
     <view class="card" v-if="current">
@@ -222,7 +225,15 @@ function switchPart(p) {
 
       <view class="passage" v-if="passage">
         <view class="passage-tag">{{ passage.part === 6 ? '段落' : '阅读短文' }}</view>
-        <text class="passage-text">{{ passage.text }}</text>
+        <template v-if="detail && detail.passage">
+          <text
+            v-for="s in detail.passage.sentences"
+            :key="s.index"
+            class="passage-text"
+            :class="{ 'key-sent': s.key }"
+          >{{ s.text }} </text>
+        </template>
+        <text v-else class="passage-text">{{ passage.text }}</text>
       </view>
 
       <view class="question">{{ current.question }}</view>
@@ -240,10 +251,67 @@ function switchPart(p) {
         </view>
       </view>
 
-      <view class="explain" v-if="answered">
+      <view class="explain" v-if="answered && detail">
         <view class="explain-head" :class="isCorrect ? 'right' : 'incorrect'">{{ isCorrect ? '回答正确' : '回答错误' }} · 正确答案 {{ LEVELS[current.answer] }}</view>
-        <text class="explain-text">{{ current.explanation }}</text>
-        <view class="explain-topic">知识点：{{ current.topic }}</view>
+
+        <!-- 句子解析：还原本题所在句并填入正确答案 -->
+        <view class="ex-block">
+          <view class="ex-label"><text>句子解析</text><text class="ex-pill">{{ detail.sentence.label }}</text></view>
+          <view class="sent-box">
+            <text v-if="detail.sentence.before" class="sent-ctx">{{ detail.sentence.before }} </text>
+            <text class="sent-main"><text v-for="(seg, si) in detail.sentence.segments" :key="si" :class="{ 'ans-mark': seg.ans }">{{ seg.text }}</text></text>
+            <text v-if="detail.sentence.after" class="sent-ctx"> {{ detail.sentence.after }}</text>
+          </view>
+          <view class="sent-line" v-if="!detail.sentence.filled && detail.part === 5">
+            <text class="k">答案</text><text class="v">原题题干未保留空格，正确答案为 <text class="ans-inline">{{ detail.sentence.answerText }}</text>。</text>
+          </view>
+          <view class="sent-line" v-if="detail.sentence.zh">
+            <text class="k">参考句意</text><text class="v">{{ detail.sentence.zh }}</text>
+          </view>
+          <view class="sent-line">
+            <text class="k">解题思路</text><text class="v">{{ detail.sentence.tip }}</text>
+          </view>
+        </view>
+
+        <!-- 本题解析 -->
+        <view class="ex-block">
+          <view class="ex-label"><text>本题解析</text><text class="ex-pill">{{ detail.point.name }}</text></view>
+          <text class="explain-text">{{ detail.point.explanation }}</text>
+        </view>
+
+        <!-- 选项辨析 -->
+        <view class="ex-block">
+          <view class="ex-label"><text>选项辨析</text></view>
+          <view
+            class="opt-row"
+            v-for="o in detail.options"
+            :key="o.key"
+            :class="{ right: o.isCorrect, picked: o.key === LEVELS[chosen] && !o.isCorrect }"
+          >
+            <view class="opt-line">
+              <text class="opt-key-sm">{{ o.key }}</text>
+              <text class="opt-txt-sm">{{ o.text }}</text>
+              <text v-if="o.isCorrect" class="mark-ok">✓</text>
+              <text v-else-if="o.key === LEVELS[chosen]" class="mark-no">✕</text>
+            </view>
+            <view class="opt-note">
+              <text v-if="o.form" class="form-tag">{{ o.form }}</text>
+              <text class="note-txt">{{ o.note }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 文章解析（Part 6 / 7） -->
+        <view class="ex-block" v-if="detail.passage">
+          <view class="ex-label"><text>文章解析</text><text class="ex-pill">{{ detail.passage.genre }}</text></view>
+          <view class="art-meta">共 {{ detail.passage.sentenceCount }} 句 · 约 {{ detail.passage.wordCount }} 词 · 本篇 {{ detail.passage.questionCount }} 题</view>
+          <view class="sent-line">
+            <text class="k">阅读要点</text><text class="v">{{ detail.passage.genreTip }}</text>
+          </view>
+          <view class="sent-line">
+            <text class="k">定位说明</text><text class="v">上方短文中高亮句为本题解析的原文依据，并附前后句语境。</text>
+          </view>
+        </view>
       </view>
 
       <button class="btn-primary" v-if="!answered" :disabled="chosen === null" @tap="submit">提交答案</button>
@@ -312,7 +380,37 @@ function switchPart(p) {
 .explain-head.right { color: var(--ok-green); }
 .explain-head.incorrect { color: var(--accent-wrong); }
 .explain-text { font-size: 26rpx; line-height: 1.8; color: var(--ink-2); }
-.explain-topic { margin-top: 12rpx; padding-top: 12rpx; border-top: 2rpx dashed var(--rule); font-family: var(--font-mono); font-size: 20rpx; color: var(--ink-3); }
+
+/* 解答分段：句子 / 本题 / 选项 / 文章 */
+.ex-block { margin-top: 20rpx; padding-top: 18rpx; border-top: 2rpx dashed var(--rule); }
+.ex-label { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.12em; color: var(--ink-3); margin-bottom: 12rpx; }
+.ex-pill { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0; color: var(--accent-word); border: 2rpx solid rgba(29, 63, 143, 0.3); background: rgba(29, 63, 143, 0.07); padding: 2rpx 12rpx; border-radius: 6rpx; }
+.sent-box { background: #fffefb; border: 2rpx solid var(--rule); border-radius: 8rpx; padding: 16rpx 18rpx; font-family: var(--font-display); font-size: 27rpx; line-height: 1.8; color: var(--ink-2); }
+.sent-main { color: var(--ink); }
+.sent-ctx { color: var(--ink-3); }
+.ans-mark { color: var(--ok-green); font-weight: 700; background: rgba(31, 138, 91, 0.1); border-bottom: 2rpx solid var(--ok-green); padding: 0 4rpx; border-radius: 4rpx; }
+.ans-inline { color: var(--ok-green); font-weight: 700; }
+.sent-line { margin-top: 12rpx; font-size: 24rpx; line-height: 1.75; }
+.sent-line .k { font-family: var(--font-mono); font-size: 20rpx; color: var(--amber); margin-right: 10rpx; }
+.sent-line .v { color: var(--ink-2); }
+.passage-text.key-sent { background: rgba(146, 64, 14, 0.12); color: var(--ink); border-bottom: 2rpx solid var(--amber); }
+
+/* 选项辨析 */
+.opt-row { border: 2rpx solid var(--rule); border-radius: 8rpx; padding: 14rpx 16rpx; background: #fffefb; margin-bottom: 10rpx; }
+.opt-row:last-child { margin-bottom: 0; }
+.opt-row.right { border-color: var(--ok-green); background: #eef7ef; }
+.opt-row.picked { border-color: var(--accent-wrong); background: rgba(184, 69, 42, 0.06); }
+.opt-line { display: flex; align-items: baseline; gap: 12rpx; }
+.opt-key-sm { width: 28rpx; flex-shrink: 0; font-family: var(--font-mono); font-weight: 700; font-size: 21rpx; color: var(--ink-2); }
+.opt-txt-sm { flex: 1; font-size: 25rpx; line-height: 1.5; color: var(--ink); }
+.mark-ok { color: var(--ok-green); font-weight: 700; font-size: 26rpx; }
+.mark-no { color: var(--accent-wrong); font-weight: 700; font-size: 24rpx; }
+.opt-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8rpx; margin: 6rpx 0 0 40rpx; font-size: 22rpx; line-height: 1.5; color: var(--ink-3); }
+.form-tag { font-family: var(--font-mono); font-size: 19rpx; color: var(--accent-word); border: 2rpx solid rgba(29, 63, 143, 0.25); border-radius: 4rpx; padding: 0 8rpx; }
+.note-txt { flex: 1; }
+
+/* 文章解析 */
+.art-meta { font-family: var(--font-mono); font-size: 21rpx; color: var(--ink-3); margin-bottom: 6rpx; }
 
 /* 主操作 */
 .btn-primary { margin: 28rpx 0 0; width: 100%; height: 88rpx; line-height: 88rpx; background: var(--accent-word); color: #fff; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; }

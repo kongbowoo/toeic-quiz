@@ -79,7 +79,7 @@ onLoad((options) => {
     <view class="head">
       <view class="head-eyebrow">EXPLANATION · 逐题讲解</view>
       <view class="head-title">{{ paperTitle }}</view>
-      <view class="head-sub">文章解析 · 选项辨析 · 考点拆解</view>
+      <view class="head-sub">句子解析 · 文章解析 · 选项辨析 · 考点拆解</view>
     </view>
 
     <view v-if="!loading && detail" class="content">
@@ -125,6 +125,28 @@ onLoad((options) => {
         <view class="passage-tip">
           <text class="tip-k">阅读要点</text>
           <text class="tip-v">{{ detail.passage.genreTip }} 本篇共 {{ detail.passage.questionCount }} 题，高亮句为本题解析的原文依据。</text>
+        </view>
+      </view>
+
+      <!-- 句子解析：还原本题所在句并填入正确答案 -->
+      <view class="card sentence-card">
+        <view class="sec-head">
+          <text class="sec-label">句子解析</text>
+          <text class="genre-tag">{{ detail.sentence.label }}</text>
+        </view>
+        <view class="sentence-box">
+          <text v-if="detail.sentence.before" class="sent-ctx">{{ detail.sentence.before }} </text>
+          <text class="sent-main"><text v-for="(seg, si) in detail.sentence.segments" :key="si" :class="{ 'ans-mark': seg.ans }">{{ seg.text }}</text></text>
+          <text v-if="detail.sentence.after" class="sent-ctx"> {{ detail.sentence.after }}</text>
+        </view>
+        <view class="sentence-line" v-if="!detail.sentence.filled && detail.part === 5">
+          <text class="z-k">答案</text><text class="z-v">原题题干未保留空格，正确答案为 <text class="ans-inline">{{ detail.sentence.answerText }}</text>。</text>
+        </view>
+        <view class="sentence-line" v-if="detail.sentence.zh">
+          <text class="z-k">参考句意</text><text class="z-v">{{ detail.sentence.zh }}</text>
+        </view>
+        <view class="sentence-line">
+          <text class="z-k">解题思路</text><text class="z-v">{{ detail.sentence.tip }}</text>
         </view>
       </view>
 
@@ -221,6 +243,16 @@ export default {
 .passage-tip { margin-top: 18rpx; padding-top: 16rpx; border-top: 2rpx dashed var(--rule); font-size: 24rpx; line-height: 1.7; }
 .tip-k { font-family: var(--font-mono); font-size: 20rpx; color: var(--amber); margin-right: 12rpx; }
 .tip-v { color: var(--ink-2); }
+
+/* 句子解析 */
+.sentence-box { background: #faf7f0; border-left: 4rpx solid var(--accent-word); border-radius: 0 10rpx 10rpx 0; padding: 20rpx 22rpx; font-family: var(--font-display); font-size: 28rpx; line-height: 1.9; color: var(--ink-2); }
+.sent-main { color: var(--ink); }
+.sent-ctx { color: var(--ink-3); }
+.ans-mark { color: var(--ok-green); font-weight: 700; background: rgba(31, 138, 91, 0.1); border-bottom: 2rpx solid var(--ok-green); padding: 0 4rpx; border-radius: 4rpx; }
+.ans-inline { color: var(--ok-green); font-weight: 700; }
+.sentence-line { margin-top: 16rpx; font-size: 25rpx; line-height: 1.75; }
+.sentence-line .z-k { font-family: var(--font-mono); font-size: 20rpx; color: var(--amber); margin-right: 12rpx; }
+.sentence-line .z-v { color: var(--ink-2); }
 
 /* 题目与选项 */
 .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }

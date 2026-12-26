@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPaper } from '../src/common/exam.js';
-import { analyzePassage, analyzeOptions, analyzePoint, explainQuestion, wordForm } from '../src/common/explain.js';
+import { analyzePassage, analyzeOptions, analyzePoint, analyzeSentence, extractZhTranslation, explainQuestion, wordForm } from '../src/common/explain.js';
 
 test('wordForm 对典型词形给出准确标签，对歧义 returning 空', () => {
   assert.equal(wordForm('practical'), '形容词');
@@ -66,4 +66,43 @@ test('explainQuestion 覆盖 5 套卷全部 500 题', () => {
     }
   }
   assert.equal(count, 500);
+});
+
+test('analyzeSentence 还原三类题型的完整句并填入答案', () => {
+  const paper = buildPaper('GB-04');
+  const q5 = paper.questions.find(q => q.part === 5 && /_{2,}/.test(q.question));
+  const s5 = analyzeSentence(q5, null);
+  assert.equal(s5.filled, true);
+  assert.ok(s5.segments.some(x => x.ans && x.text === q5.options[q5.answer]));
+  assert.equal(s5.segments.map(x => x.text).join('').includes('_'), false, '题干空格应被答案替换');
+
+  const q6 = paper.questions.find(q => q.part === 6);
+  const s6 = analyzeSentence(q6, analyzePassage(q6, paper.questions));
+  assert.equal(s6.filled, true);
+  assert.ok(s6.segments.some(x => x.ans && x.text === q6.options[q6.answer]));
+  assert.ok(s6.before || s6.after, 'Part6 应带前后句语境');
+
+  const q7 = paper.questions.find(q => q.part === 7);
+  const s7 = analyzeSentence(q7, analyzePassage(q7, paper.questions));
+  assert.equal(s7.filled, true);
+  assert.ok(s7.segments.map(x => x.text).join('').length > 10);
+  assert.ok(s7.segments.every(x => !x.ans), 'Part7 定位句不插入答案标记');
+});
+
+test('extractZhTranslation 只取完整中文译文，不误取单词释义', () => {
+  assert.ok(extractZhTranslation('根据最后一段：“洽谈长期广告合同，请联系《山脊路先驱报》的亨利·信，地址是山脊路金街 87 号。”可知，该信息针对广告商。').includes('洽谈长期'));
+  assert.equal(extractZhTranslation('“拜访某人” 答案为 A。'), '');
+  assert.equal(extractZhTranslation('“consult” 是动词'), '');
+});
+
+test('explainQuestion 为每题提供句子解析，Part6/7 带文章概览', () => {
+  const paper = buildPaper('GB-05');
+  for (const q of paper.questions) {
+    const e = explainQuestion(q, paper.questions);
+    assert.ok(e.sentence && e.sentence.segments.length > 0, `${q.id} 缺句子解析`);
+    assert.ok(e.sentence.tip, `${q.id} 缺解题思路`);
+    if (q.part !== 5) {
+      assert.ok(e.passage.sentenceCount > 0 && e.passage.wordCount > 0, `${q.id} 缺文章概览`);
+    }
+  }
 });
