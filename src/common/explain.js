@@ -9,6 +9,10 @@ const TOPIC_INFO = {
   词汇: { name: '词汇与搭配', tip: '辨析近义词与固定搭配，结合上下文语义选择最贴切的一项。' },
   细节题: { name: '细节定位', tip: '根据题干关键词回到原文定位对应句，逐项与原文核对，排除偷换概念与未提及项。' },
   主旨题: { name: '主旨大意', tip: '抓首尾句与反复出现的核心信息，概括整篇意图，避免被局部细节带偏。' },
+  语篇理解: { name: '语篇与逻辑', tip: '通读上下文，判断句间衔接、指代关系与段落功能，再代入选项验证是否连贯。' },
+  词义题: { name: '词义猜测', tip: '回到该词所在句，利用并列、转折或解释性线索推断含义，再对比四个释义。' },
+  否定细节: { name: '否定细节定位', tip: '题干含 NOT / EXCEPT 时，把四个选项逐一回原文核对，找出唯一未被提及或相反的一项。' },
+  推断题: { name: '推理判断', tip: '以原文事实为依据做一步合理推断，避免过度引申，排除与原文矛盾或无依据的选项。' },
 };
 
 const CLOSED_WORDS = new Set([
@@ -108,6 +112,11 @@ export function analyzePassage(question, allQuestions = []) {
       : [];
     sentences = annotateSentences(passage, clues, allBlanks);
     keyCount = sentences.filter(s => s.key).length;
+  }
+  // 兜底：解析全为中文或 OCR 线索缺失时，至少高亮首句，保证讲解有可定位入口
+  if (keyCount === 0 && sentences.length > 0) {
+    sentences = sentences.map((s, i) => (i === 0 ? { ...s, key: true } : s));
+    keyCount = 1;
   }
   return {
     id: passage.id,

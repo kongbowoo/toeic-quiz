@@ -124,7 +124,7 @@ function go(page) {
           <text class="entry-icon">卷</text>
         </view>
         <view class="entry-name">往年试卷</view>
-        <view class="entry-desc">仿真卷重考对比</view>
+        <view class="entry-desc">全真真题卷重考对比</view>
       </view>
       <view class="entry-card amber" @tap="go('/pages/wrong/wrong')">
         <view class="entry-top">

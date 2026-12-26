@@ -5,13 +5,13 @@ import { MOCK_PAPERS } from '../src/common/data.js';
 
 test('buildPractice 返回该 Part 全部题且按题号排序', () => {
   const p5 = buildPractice(5);
-  assert.equal(p5.length, 150);
+  assert.equal(p5.length, 300);
   assert.equal(p5[0].id, 'P5-001');
   assert.ok(p5.every(q => q.part === 5));
 });
 
 test('buildPaper 真题卷结构完整', () => {
-  for (const id of ['RE-2025A', 'RE-2025B']) {
+  for (const id of ['GB-02', 'GB-03', 'GB-04', 'GB-05', 'GB-06']) {
     const paper = buildPaper(id);
     assert.ok(paper, `${id} 应可组卷`);
     assert.equal(paper.questions.length, 100);
@@ -21,20 +21,9 @@ test('buildPaper 真题卷结构完整', () => {
     assert.ok(paper.passages.length > 0);
     assert.ok(paper.questions.every(q => q.question && q.options.length === 4));
   }
-  const a = buildPaper('RE-2025A').questions.map(q => q.id);
-  const b = buildPaper('RE-2025B').questions.map(q => q.id);
-  assert.equal(a.filter(x => b.includes(x)).length, 0, 'A/B 两卷题目互不重复');
-});
-
-test('buildPaper 按仿真卷结构返回 100 题与短文', () => {
-  const paper = buildPaper('EX-2022');
-  assert.equal(paper.label, '2022 仿真卷');
-  assert.equal(paper.questions.length, 100);
-  assert.equal(paper.questions.filter(q => q.part === 5).length, 30);
-  assert.equal(paper.questions.filter(q => q.part === 6).length, 16);
-  assert.equal(paper.questions.filter(q => q.part === 7).length, 54);
-  assert.ok(paper.passages.length > 0, '含阅读短文');
-  assert.ok(paper.questions.every(q => q.question && q.options.length === 4));
+  const a = buildPaper('GB-02').questions.map(q => q.id);
+  const b = buildPaper('GB-03').questions.map(q => q.id);
+  assert.equal(a.filter(x => b.includes(x)).length, 0, '两卷题目互不重复');
 });
 
 test('buildPaper 对不存在的卷返回 null', () => {
@@ -54,7 +43,7 @@ test('buildRandomPaper 按 30/16/54 配额，seed 固定可复现', () => {
 test('getQuestionById / getPassageById 可查到实体', () => {
   assert.equal(getQuestionById('P5-001').id, 'P5-001');
   assert.equal(getQuestionById('X'), null);
-  assert.equal(getPassageById('PS7-01').id, 'PS7-01');
+  assert.equal(getPassageById('PS6-001').id, 'PS6-001');
 });
 
 test('buildPaper 5 套试卷两两不重复', () => {

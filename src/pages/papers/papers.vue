@@ -57,7 +57,7 @@ function toggleCurve(id) {
     <view class="head">
       <view class="head-eyebrow">PAPERS · TOEIC READING</view>
       <view class="head-title">五套完整试卷</view>
-      <view class="head-sub">真题卷与仿真卷 · 讲解无需考试，可直接翻阅</view>
+      <view class="head-sub">ima 全真真题卷 · 讲解无需考试，可直接翻阅</view>
     </view>
 
     <view class="paper-list">
