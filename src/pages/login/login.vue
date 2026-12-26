@@ -1,24 +1,17 @@
 <script setup>
 import { ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
-import { register, signIn } from '../../common/cloud.js';
+import { register, signIn, normalizeUsername } from '../../common/cloud.js';
 import { pullAndApply, hasGuestProgress, importGuestProgress } from '../../common/sync.js';
 
 const mode = ref('login');
 const username = ref('');
-const notice = ref('');
 const password = ref('');
 const busy = ref(false);
 const error = ref('');
-onLoad(options => {
-  if (options?.confirmation === 'returned') notice.value = '验证链接已返回，请使用邮箱和密码登录。';
-  if (options?.confirmation === 'error') error.value = '验证链接已失效或无效，请重新注册或联系管理员。';
-});
 
 function switchMode(m) {
   mode.value = m;
   error.value = '';
-  notice.value = '';
 }
 
 function goBack() {
@@ -32,27 +25,17 @@ async function submit() {
   error.value = '';
   const name = username.value.trim();
   if (!name || !password.value) {
-    error.value = '请输入邮箱和密码';
+    error.value = '请输入用户名和密码';
     return;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name)) {
-    error.value = '请输入有效邮箱地址'; return;
-  }
+  try { normalizeUsername(name); } catch (e) { error.value = e.message; return; }
   if (mode.value === 'register' && password.value.length < 8) {
     error.value = '注册密码至少需要 8 位'; return;
   }
-  notice.value = '';
   busy.value = true;
   try {
-    if (mode.value === 'register') {
-      const result = await register(name, password.value);
-      if (result.needsConfirmation) {
-        notice.value = '请检查邮箱及垃圾邮件文件夹。完成验证后，返回此处使用邮箱和密码登录。';
-        password.value = '';
-        mode.value = 'login';
-        return;
-      }
-    } else await signIn(name, password.value);
+    if (mode.value === 'register') await register(name, password.value);
+    else await signIn(name, password.value);
     if (hasGuestProgress()) {
       const yes = await new Promise(resolve => uni.showModal({
         title:'导入本机历史记录',
@@ -88,19 +71,18 @@ async function submit() {
       </view>
 
       <view class="field">
-        <text class="label">邮箱</text>
-        <input v-model="username" class="input" type="text" placeholder="请输入邮箱地址" />
+        <text class="label">用户名</text>
+        <input v-model="username" class="input" type="text" placeholder="3–32 位字母、数字或下划线" />
       </view>
       <view class="field">
         <text class="label">密码</text>
         <input v-model="password" class="input" type="password" placeholder="至少 8 位" @confirm="submit" />
       </view>
 
-      <text class="hint" v-if="notice">{{ notice }}</text>
       <text class="error" v-if="error">{{ error }}</text>
 
       <button class="btn-primary" :disabled="busy" @tap="submit">{{ busy ? '请稍候…' : (mode === 'login' ? '登录并同步' : '注册并同步') }}</button>
-      <text class="hint">进度保存在云端，换设备登录后会自动拉取；未登录时可正常离线使用。</text>
+      <text class="hint">无需邮箱，注册后可立即登录。请妥善保管密码（暂无自助找回）；未登录也可正常离线学习。</text>
     </view>
   </view>
 </template>

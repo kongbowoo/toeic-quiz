@@ -1,4 +1,4 @@
-import { API_BASE, PUBLISHABLE_KEY, SESSION_KEY, TABLE, AUTH_REDIRECT } from './cloud-config.js';
+import { API_BASE, PUBLISHABLE_KEY, SESSION_KEY, TABLE, USERNAME_DOMAIN } from './cloud-config.js';
 
 function loadSession() {
   try { const s = JSON.parse(sessionStorage.getItem(SESSION_KEY)); return s?.user?.id && s.access_token ? s : null; } catch { return null; }
@@ -24,16 +24,30 @@ async function request(path, {method='GET', body, token, headers={}} = {}) {
   return data;
 }
 export function currentUser() {
-  const s=loadSession(); return s ? {id:s.user.id, username:s.user.email || '用户'} : null;
+  const s=loadSession(); return s ? {id:s.user.id, username:displayUsername(s.user.email)} : null;
 }
 export function getToken() { return loadSession()?.access_token || ''; }
-export async function register(email,password) {
-  const data=await request('/auth/v1/signup?redirect_to='+encodeURIComponent(AUTH_REDIRECT),{method:'POST',body:{email:email.trim(),password}});
-  if (!data?.access_token) return {needsConfirmation:true};
+// Supabase Auth uses an internal email-shaped ID. The reserved domain cannot receive mail.
+export function normalizeUsername(value) {
+  const name=String(value ?? '').trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,32}$/.test(name)) throw new Error('用户名需为 3–32 位字母、数字或下划线');
+  return name;
+}
+export function usernameIdentifier(value) {
+  return normalizeUsername(value)+'@'+USERNAME_DOMAIN;
+}
+export function displayUsername(email) {
+  const value=String(email || '');
+  return value.endsWith('@'+USERNAME_DOMAIN) ? value.slice(0,-USERNAME_DOMAIN.length-1) : (value || '用户');
+}
+export async function register(username,password) {
+  if (typeof password!=='string' || password.length<8) throw new Error('注册密码至少需要 8 位');
+  const data=await request('/auth/v1/signup',{method:'POST',body:{email:usernameIdentifier(username),password}});
+  if (!data?.access_token) throw new Error('注册未返回登录会话，请联系管理员检查免邮箱确认配置');
   saveSession(data); return data;
 }
-export async function signIn(email,password) {
-  const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+export async function signIn(username,password) {
+  const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:usernameIdentifier(username),password}});
   saveSession(data); return data;
 }
 async function accessToken(uid) {
@@ -71,31 +85,19 @@ export async function pushProgress(uid,key,payload,revision) {
 
 export function authErrorMessage(code, fallback, status) {
   const messages = {
-    email_address_invalid: '邮箱地址无效，请使用真实邮箱。',
-    email_address_not_authorized: '暂时无法向该邮箱发送验证邮件，请联系管理员配置邮件服务。',
-    email_not_confirmed: '邮箱尚未验证，请先完成验证再登录。',
+    email_address_invalid: '账号标识被认证服务拒绝，请联系管理员。',
+    email_address_not_authorized: '账号注册配置异常，请联系管理员。',
+    email_not_confirmed: '账号尚未激活，请联系管理员。',
     signup_disabled: '注册暂未开放，请联系管理员。',
-    email_provider_disabled: '邮箱注册暂未开放，请联系管理员。',
-    invalid_credentials: '邮箱或密码错误，请检查后重试。',
+    email_provider_disabled: '账号注册暂未开放，请联系管理员。',
+    invalid_credentials: '用户名或密码错误，请检查后重试。',
     weak_password: '密码强度不足，请使用至少 8 位且较复杂的密码。',
-    user_already_exists: '该邮箱可能已注册，请尝试登录。',
-    over_email_send_rate_limit: '验证邮件发送过于频繁，请稍后再试。',
+    user_already_exists: '该用户名已注册，请登录或更换用户名。',
+    over_email_send_rate_limit: '请求过于频繁，请稍后再试。',
     over_request_rate_limit: '请求过于频繁，请稍后再试。',
     unexpected_failure: '服务暂时无法处理请求，请稍后重试或联系管理员。'
   };
   if (code && Object.hasOwn(messages, code)) return messages[code];
   if (status === 429) return '请求过于频繁，请稍后再试。';
   return fallback || '请求失败 ('+status+')';
-}
-// Email confirmation may return an implicit Auth fragment. Never interpret it as an H5 route,
-// persist callback tokens, or trust the URL as proof of identity. Require password login.
-export function signupCallbackTarget(href) {
-  const url = new URL(href);
-  if (url.searchParams.get('auth') !== 'signup') return null;
-  const fragment = new URLSearchParams(url.hash.slice(1));
-  const failed = url.searchParams.has('error') || url.searchParams.has('error_code') ||
-    fragment.has('error') || fragment.has('error_code');
-  url.search = '';
-  url.hash = '/pages/login/login?confirmation='+(failed?'error':'returned');
-  return url.pathname + url.hash;
 }

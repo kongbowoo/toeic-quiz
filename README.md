@@ -78,7 +78,7 @@ src/
     explain/          # 逐题讲解
     wrong/            # 错题本
     words/            # 单词记忆与考核
-    login/            # 邮箱账号登录（用于跨设备同步）
+    login/            # 用户名账号登录（用于跨设备同步）
   pages.json          # 路由与 tabBar 配置
   manifest.json       # 各端构建配置
   App.vue             # 全局样式与设计令牌
@@ -92,9 +92,9 @@ tests/                # 单元测试
 
 ## 在线学习与账号同步
 
-访问 [TOEIC Quiz](https://kongbowoo.github.io/toeic-quiz/)。H5 使用邮箱和密码登录 Supabase Auth；如注册要求邮件确认，先完成验证再登录。不同应用共用认证服务，学习记录使用独立的 `toeic_learning_state` 表及 RLS 所有权限制。网页仅包含 publishable key。
+访问 [TOEIC Quiz](https://kongbowoo.github.io/toeic-quiz/)。H5 使用用户名（3–32 位字母、数字或下划线，不区分大小写）和密码注册、登录，不需要提供邮箱。不同应用共用认证服务，学习记录使用独立的 `toeic_learning_state` 表及 RLS 所有权限制。网页仅包含 publishable key。
 
-注册邮件的回调地址为 `https://kongbowoo.github.io/toeic-quiz/?auth=signup`。在共享 Supabase 项目 Authentication → URL Configuration 中追加该完整 Redirect URL（不要替换其他应用的 Site URL 或 Redirect URLs）。验证后回到登录页，用户仍须输入自己的密码。若项目未配置自定义 SMTP，默认邮件服务仅支持项目团队的邮箱；公开注册需配置自定义 SMTP，保留邮件确认。
+基于 Supabase Auth 的密码认证，内部将用户名映射为保留域 `toeic-quiz.example.com` 下的专用标识，不向任何真实邮箱发送邮件。项目管理员已授权关闭共享项目的 Confirm email；此全局设置也会影响其他应用的新账号邮件确认。现有 Site URL 和其他应用的 Redirect URLs 保持不变。用户名账号暂无自助邮件找回密码，用户需妥善保管密码。
 
 - 游客历史记录仍保存在本机，登录后可明确选择导入；不会自动把历史数据迁移到其他账号。
 - 账户本地数据按用户 UUID 隔离；退出后不删除本机记录。登录会话按浏览器标签页保存，刷新后可继续使用。
@@ -105,4 +105,4 @@ tests/                # 单元测试
 
 ### 跨设备端到端验证
 
-测试使用两个经确认的专用 Supabase 测试账号（账号 B 必须没有 TOEIC 学习记录），在 GitHub Actions repository secrets 配置 `TOEIC_TEST_EMAIL_A`、`TOEIC_TEST_PASSWORD_A`、`TOEIC_TEST_EMAIL_B`、`TOEIC_TEST_PASSWORD_B`。不要使用生产学习账号，不要将密码提交到源码。若共享认证项目要求邮件确认，请使用可验证邮件或由项目管理员创建并确认专用账号。CI 测试会写入账号 A 的测试答题记录。
+CI 在独立浏览器上下文中自动创建两个随机用户名（`toeic_e2e_` 前缀）的测试账号，并用随机密码验证注册、桌面与手机双向同步、账号隔离及 RLS。只使用公开 API，不需要管理员密钥或 GitHub Secrets。测试账号和测试记录保留供审计，不写入其他应用的数据表。

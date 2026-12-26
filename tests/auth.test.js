@@ -1,26 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { register, signupCallbackTarget, authErrorMessage } from '../src/common/cloud.js';
-import { AUTH_REDIRECT } from '../src/common/cloud-config.js';
-
-test('signup specifies TOEIC callback and retains pending confirmation state',async t=>{
-  let captured;
+import { register, signIn, normalizeUsername, usernameIdentifier, displayUsername, authErrorMessage, currentUser } from '../src/common/cloud.js';
+test('username identifiers normalize and use a reserved isolated domain',()=>{
+  assert.equal(usernameIdentifier(' Alice_01 '),'alice_01@toeic-quiz.example.com');
+  assert.equal(displayUsername('alice_01@toeic-quiz.example.com'),'alice_01');
+  for(const name of ['ab','other@example.com','a b','中文用户名','abc+'.repeat(10)]) assert.throws(()=>normalizeUsername(name));
+});
+test('signup authenticates immediately and login uses the identical identifier',async t=>{
+  const calls=[];const storage=new Map();
   t.mock.method(globalThis,'fetch',async(url,opts)=>{
-    captured={url,opts};
-    return new Response(JSON.stringify({id:'pending'}),{status:200});
+    calls.push({url,body:JSON.parse(opts.body)});
+    return new Response(JSON.stringify({access_token:'test-token',refresh_token:'test-refresh',expires_in:3600,user:{id:'test-id',email:'alice_01@toeic-quiz.example.com'}}),{status:200});
   });
-  assert.deepEqual(await register(' owner@example.org ','test-only-password'),{needsConfirmation:true});
-  assert.equal(new URL(captured.url).searchParams.get('redirect_to'),AUTH_REDIRECT);
-  assert.equal(JSON.parse(captured.opts.body).email,'owner@example.org');
+  const oldStorage=globalThis.sessionStorage;
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
+  try {
+    await register(' Alice_01 ','test-only-password');
+    assert.deepEqual(currentUser(),{id:'test-id',username:'alice_01'});
+    await signIn('alice_01','test-only-password');
+    assert.equal(new URL(calls[0].url).pathname,'/auth/v1/signup');
+    assert.equal(calls[0].body.email,calls[1].body.email);
+    assert.equal(calls[1].body.email,'alice_01@toeic-quiz.example.com');
+  } finally {Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:oldStorage});}
 });
-test('signup errors use stable codes and preserve status',async t=>{
-  t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({error_code:'email_address_invalid',msg:'invalid'}),{status:400}));
-  await assert.rejects(register('x@example.org','test-only-password'),e=>e.code==='email_address_invalid' && e.status===400 && e.message.includes('真实邮箱'));
-  assert.match(authErrorMessage('email_not_confirmed'),/尚未验证/);
-  assert.match(authErrorMessage('over_email_send_rate_limit'),/频繁/);
-});
-test('email callback strips credentials and returns to manual login',()=>{
-  assert.equal(signupCallbackTarget(AUTH_REDIRECT+'#access_token=secret&refresh_token=secret&type=signup'),'/toeic-quiz/#/pages/login/login?confirmation=returned');
-  assert.equal(signupCallbackTarget(AUTH_REDIRECT+'#error=access_denied&error_code=otp_expired'),'/toeic-quiz/#/pages/login/login?confirmation=error');
-  assert.equal(signupCallbackTarget('https://kongbowoo.github.io/toeic-quiz/#/pages/index/index'),null);
+test('invalid credentials and missing auto-confirm session fail explicitly',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({id:'pending'}),{status:200}));
+  await assert.rejects(register('abc','test-only-password'),/免邮箱确认/);
+  await assert.rejects(register('abc','short'),/8 位/);
+  assert.match(authErrorMessage('invalid_credentials'),/用户名或密码/);
+  assert.match(authErrorMessage('user_already_exists'),/已注册/);
 });
