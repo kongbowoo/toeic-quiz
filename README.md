@@ -103,3 +103,7 @@ tests/                # 单元测试
 - 微信小程序仍使用本地离线学习；当前云同步仅支持 H5。
 
 数据库定义保存在 `supabase/schema/toeic_learning_state.sql`。部署流程由 GitHub Actions 自动完成，不能将管理员密钥写入仓库。
+
+### 跨设备端到端验证
+
+测试使用两个经确认的专用 Supabase 测试账号（账号 B 必须没有 TOEIC 学习记录），在 GitHub Actions repository secrets 配置 `TOEIC_TEST_EMAIL_A`、`TOEIC_TEST_PASSWORD_A`、`TOEIC_TEST_EMAIL_B`、`TOEIC_TEST_PASSWORD_B`。不要使用生产学习账号，不要将密码提交到源码。若共享认证项目要求邮件确认，请使用可验证邮件或由项目管理员创建并确认专用账号。CI 测试会写入账号 A 的测试答题记录。

@@ -23,6 +23,11 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
       - name: Test desktop and mobile sessions
+        env:
+          TOEIC_TEST_EMAIL_A: ${{ secrets.TOEIC_TEST_EMAIL_A }}
+          TOEIC_TEST_PASSWORD_A: ${{ secrets.TOEIC_TEST_PASSWORD_A }}
+          TOEIC_TEST_EMAIL_B: ${{ secrets.TOEIC_TEST_EMAIL_B }}
+          TOEIC_TEST_PASSWORD_B: ${{ secrets.TOEIC_TEST_PASSWORD_B }}
         run: |
           python3 -m http.server 4173 --directory dist/build/h5 > /tmp/toeic-web.log 2>&1 &
           SERVER=$!
