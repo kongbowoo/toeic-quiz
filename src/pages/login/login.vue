@@ -6,11 +6,14 @@ import { pullAndApply, hasGuestProgress, importGuestProgress } from '../../commo
 const mode = ref('login');
 const username = ref('');
 const password = ref('');
+const confirmPassword = ref('');
 const busy = ref(false);
 const error = ref('');
 
 function switchMode(m) {
+  if (busy.value || mode.value === m) return;
   mode.value = m;
+  confirmPassword.value = '';
   error.value = '';
 }
 
@@ -31,6 +34,10 @@ async function submit() {
   try { normalizeUsername(name); } catch (e) { error.value = e.message; return; }
   if (mode.value === 'register' && password.value.length < 8) {
     error.value = '注册密码至少需要 8 位'; return;
+  }
+  if (mode.value === 'register') {
+    if (!confirmPassword.value) { error.value = '请再次输入密码'; return; }
+    if (password.value !== confirmPassword.value) { error.value = '两次输入的密码不一致，请重新确认'; return; }
   }
   busy.value = true;
   try {
@@ -76,7 +83,12 @@ async function submit() {
       </view>
       <view class="field">
         <text class="label">密码</text>
-        <input v-model="password" class="input" type="password" placeholder="至少 8 位" @confirm="submit" />
+        <input v-model="password" class="input" type="password" placeholder="至少 8 位" @confirm="mode === 'login' && submit()" />
+      </view>
+
+      <view v-if="mode === 'register'" class="field">
+        <text class="label">确认密码</text>
+        <input v-model="confirmPassword" class="input" type="password" placeholder="请再次输入密码" @confirm="submit" />
       </view>
 
       <text class="error" v-if="error">{{ error }}</text>
