@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PASSAGES, QUESTION_BANK, MOCK_PAPERS } from '../src/common/data.js';
 
 const ALL_QUESTIONS = Object.values(QUESTION_BANK).flat();
-const PAPER_IDS = ['GB-02', 'GB-03', 'GB-04', 'GB-05', 'GB-06'];
+const PAPER_IDS = ['GB-04', 'GB-05', 'GB-06', 'GB-07', 'GB-08'];
 
 test('题库共 1000 道真题，Part5/6/7 配额正确', () => {
   assert.equal(ALL_QUESTIONS.length, 1000, '题库应为 1000 道');

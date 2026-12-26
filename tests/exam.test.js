@@ -11,7 +11,7 @@ test('buildPractice 返回该 Part 全部题且按题号排序', () => {
 });
 
 test('buildPaper 真题卷结构完整', () => {
-  for (const id of ['GB-02', 'GB-03', 'GB-04', 'GB-05', 'GB-06']) {
+  for (const id of ['GB-04', 'GB-05', 'GB-06', 'GB-07', 'GB-08']) {
     const paper = buildPaper(id);
     assert.ok(paper, `${id} 应可组卷`);
     assert.equal(paper.questions.length, 100);
@@ -21,8 +21,8 @@ test('buildPaper 真题卷结构完整', () => {
     assert.ok(paper.passages.length > 0);
     assert.ok(paper.questions.every(q => q.question && q.options.length === 4));
   }
-  const a = buildPaper('GB-02').questions.map(q => q.id);
-  const b = buildPaper('GB-03').questions.map(q => q.id);
+  const a = buildPaper('GB-04').questions.map(q => q.id);
+  const b = buildPaper('GB-05').questions.map(q => q.id);
   assert.equal(a.filter(x => b.includes(x)).length, 0, '两卷题目互不重复');
 });
 
