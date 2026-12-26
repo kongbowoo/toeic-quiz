@@ -24,7 +24,6 @@ const quizResult = ref(null);
 const quizSeed = ref(0);
 const LEVELS = ['A', 'B', 'C', 'D'];
 
-// #ifdef H5
 // 学习/考核状态同步到地址栏：本地存储被清理时刷新也能恢复
 function syncWordsUrl() {
   if (typeof window === 'undefined' || !window.history) return;
@@ -47,7 +46,6 @@ function syncWordsUrl() {
     window.history.replaceState(null, '', url.toString());
   } catch { /* ignore */ }
 }
-// #endif
 
 function saveWordsSession() {
   if (mode.value === 'list') {
@@ -71,9 +69,7 @@ function saveWordsSession() {
       result: quizResult.value,
     });
   }
-  // #ifdef H5
   syncWordsUrl();
-  // #endif
 }
 
 function applyWordsSession(s) {
@@ -145,9 +141,7 @@ function restoreFromWordsUrl(options) {
 onLoad((options) => {
   const saved = store.getSession(SESSION);
   if (applyWordsSession(saved)) {
-    // #ifdef H5
     syncWordsUrl();
-    // #endif
     return;
   }
   if (restoreFromWordsUrl(options)) {
@@ -563,7 +557,6 @@ function backToList() {
 }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .cat-card:hover, .quiz-option:hover, .word-card:hover { border-color: var(--rule-strong); }
   .quiz-option:hover { background: #faf7f0; }
@@ -573,7 +566,6 @@ function backToList() {
   .mark.red:hover, .mark.amber:hover, .mark.green:hover { border-color: currentColor; }
 }
 .cat-card:focus-visible, .quiz-option:focus-visible, .word-card:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible, .mark:focus-visible, .back:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 
 /* PC 宽屏：分类两列网格，记忆卡与考核保持舒适阅读宽度 */
 @media (min-width: 768px) {

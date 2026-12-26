@@ -1,6 +1,6 @@
 # 托业阅读学习 · TOEIC Reading Practice
 
-一套基于 **uni-app + Vue 3 + Vite** 的托业（TOEIC）阅读学习应用，一套代码可同时构建 **H5 网页**与**小程序**。面向个人刷题与系统复习，覆盖练习、模考、错题、单词与逐题讲解。
+一套基于 **uni-app + Vue 3 + Vite** 的托业（TOEIC）阅读学习应用，面向电脑和手机浏览器的响应式 **H5 网页**。面向个人刷题与系统复习，覆盖练习、模考、错题、单词与逐题讲解。
 
 ## 功能特性
 
@@ -11,14 +11,14 @@
 - **错题本**：自动收集错题，按 Part 或知识点筛选，支持展开解析、单题重做与掌握后移除
 - **单词记忆**：15 类主题约 3000 词，翻卡记忆 + 分类考核，记录掌握度
 - **进度持久化**：答题、模考、单词记忆与考核状态均本地持久化，刷新后继续作答
-- **数据同步**：预留可选的服务端同步接口，本地存储为主、云端按需合并
+- **数据同步**：使用 Supabase Auth 与 PostgreSQL 的账号专属进度，H5 本地与云端双向同步
 
 ## 技术栈
 
 | 层次 | 选型 |
 |---|---|
 | 框架 | uni-app（Vue 3 + Vite） |
-| 状态与存储 | 浏览器 / 小程序本地存储，纯逻辑层可独立 Node 测试 |
+| 状态与存储 | 浏览器本地存储，纯逻辑层可独立 Node 测试 |
 | 样式 | 纸感编辑风设计令牌，响应式适配手机与 PC 宽屏 |
 | 测试 | Node 内置测试运行器（单元测试）+ Playwright（端到端） |
 
@@ -30,13 +30,11 @@ npm install                # 安装依赖
 npm run dev:h5             # 本地开发预览（H5）
 npm run build:h5           # 构建 H5，产物在 dist/build/h5
 
-npm run dev:mp-weixin      # 本地开发预览（小程序）
-npm run build:mp-weixin    # 构建小程序，产物在 dist/build/mp-weixin
 
-npm test                   # 运行逻辑层单元测试（57 项）
+npm test                   # 运行逻辑层单元测试
 ```
 
-构建产物为纯静态资源，可部署到任意静态网站托管服务；小程序产物导入对应平台的开发者工具即可预览与上传。
+构建产物为纯静态资源，可部署到任意静态网站托管服务。
 
 ## 界面预览
 
@@ -66,11 +64,12 @@ src/
     scoring.js        # 评分与分数换算
     stats.js          # 学习统计
     storage.js        # 存储适配层（含变更钩子）
-    store-factory.js  # 双端 store 入口
+    store-factory.js  # 网页 store 入口
     sync.js           # 本地与服务端进度同步
     explain.js        # 逐题讲解：文章分析、选项辨析、考点拆解
-    cloud.js          # 可选同步接口封装
-    cloud-config.js   # 接口地址与存储键配置
+    cloud.js          # Supabase Auth / REST API
+    cloud-config.js   # Supabase 公共客户端配置
+    sync-merge.js     # 三方合并与版本冲突处理
   pages/              # 页面（Vue SFC）
     index/            # 学习仪表盘
     practice/         # 专项练习与错题重做
@@ -79,7 +78,7 @@ src/
     explain/          # 逐题讲解
     wrong/            # 错题本
     words/            # 单词记忆与考核
-    login/            # 账号登录（用于跨设备同步）
+    login/            # 用户名账号登录（用于跨设备同步）
   pages.json          # 路由与 tabBar 配置
   manifest.json       # 各端构建配置
   App.vue             # 全局样式与设计令牌
@@ -90,3 +89,20 @@ tests/                # 单元测试
 
 - 题目为**原创仿真题**，非真实托业真题。5 套试卷按真题蓝图（Part 5 30 题 / Part 6 16 题 / Part 7 54 题）组卷，彼此题目零重复；如需扩充，编辑 `src/common/data.js`。
 - 单词数据取自「印帐多益单字资料集」（CC BY-SA 4.0），经繁简转换、筛选与分类整理，仅用于学习用途。原始数据源：https://zifu-digital.web.app/articles/toeic-word-list
+
+## 在线学习与账号同步
+
+访问 [TOEIC Quiz](https://kongbowoo.github.io/toeic-quiz/)。H5 使用用户名（3–32 位字母、数字或下划线，不区分大小写）和密码注册、登录，不需要提供邮箱。不同应用共用认证服务，学习记录使用独立的 `toeic_learning_state` 表及 RLS 所有权限制。网页仅包含 publishable key。
+
+基于 Supabase Auth 的密码认证，内部将用户名映射为保留域 `toeic-quiz.example.com` 下的专用标识，不向任何真实邮箱发送邮件。项目管理员已授权关闭共享项目的 Confirm email；此全局设置也会影响其他应用的新账号邮件确认。现有 Site URL 和其他应用的 Redirect URLs 保持不变。用户名账号暂无自助邮件找回密码，用户需妥善保管密码。
+
+- 游客历史记录仍保存在本机，登录后可明确选择导入；不会自动把历史数据迁移到其他账号。
+- 账户本地数据按用户 UUID 隔离；退出后不删除本机记录。登录会话按浏览器标签页保存，刷新后可继续使用。
+- 答题、历史、错题、词汇及当前练习会话按数据类别同步。版本条件更新避免直接覆盖并发写入；累计记录去重合并，错题移除保留，词汇按词条时间戳合并，进行中的会话采用本地编辑优先策略。
+- 进入首页、登录、重新联网及本地写入会触发同步。失败的本地改动保留待重试；点击首页同步状态可手动重试。
+
+数据库定义保存在 `supabase/schema/toeic_learning_state.sql`。部署流程由 GitHub Actions 自动完成，不能将管理员密钥写入仓库。
+
+### 跨设备端到端验证
+
+CI 在独立浏览器上下文中自动创建两个随机用户名（`toeic_e2e_` 前缀）的测试账号，并用随机密码验证注册、桌面与手机双向同步、账号隔离及 RLS。只使用公开 API，不需要管理员密钥或 GitHub Secrets。测试账号和测试记录保留供审计，不写入其他应用的数据表。

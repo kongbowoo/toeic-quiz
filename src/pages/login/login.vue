@@ -1,8 +1,7 @@
 <script setup>
-// #ifdef H5
 import { ref } from 'vue';
-import { register, signIn } from '../../common/cloud.js';
-import { pullAndApply, scheduleSync } from '../../common/sync.js';
+import { register, signIn, normalizeUsername } from '../../common/cloud.js';
+import { pullAndApply, hasGuestProgress, importGuestProgress } from '../../common/sync.js';
 
 const mode = ref('login');
 const username = ref('');
@@ -29,25 +28,35 @@ async function submit() {
     error.value = '请输入用户名和密码';
     return;
   }
+  try { normalizeUsername(name); } catch (e) { error.value = e.message; return; }
+  if (mode.value === 'register' && password.value.length < 8) {
+    error.value = '注册密码至少需要 8 位'; return;
+  }
   busy.value = true;
   try {
     if (mode.value === 'register') await register(name, password.value);
     else await signIn(name, password.value);
-    await pullAndApply();
-    scheduleSync();
-    uni.showToast({ title: '登录成功', icon: 'success' });
-    setTimeout(() => uni.switchTab({ url: '/pages/index/index' }), 600);
+    if (hasGuestProgress()) {
+      const yes = await new Promise(resolve => uni.showModal({
+        title:'导入本机历史记录',
+        content:'只有这些历史记录属于你时才选择导入。原本机记录仍保留；不同账号不会自动导入。',
+        confirmText:'导入', cancelText:'跳过',
+        success:r=>resolve(r.confirm),fail:()=>resolve(false)
+      }));
+      if(yes) importGuestProgress();
+    }
+    try {await pullAndApply();} catch {uni.showToast({title:'登录成功，进度待同步',icon:'none'});}
+    window.location.hash = '#/';
+    window.location.reload();
   } catch (e) {
     error.value = e.message || '操作失败，请重试';
   } finally {
     busy.value = false;
   }
 }
-// #endif
 </script>
 
 <template>
-<!-- #ifdef H5 -->
   <view class="page">
     <view class="nav-back" @tap="goBack">← 返回</view>
     <view class="head">
@@ -63,7 +72,7 @@ async function submit() {
 
       <view class="field">
         <text class="label">用户名</text>
-        <input v-model="username" class="input" type="text" placeholder="3-32 位字母、数字或下划线" />
+        <input v-model="username" class="input" type="text" placeholder="3–32 位字母、数字或下划线" />
       </view>
       <view class="field">
         <text class="label">密码</text>
@@ -73,18 +82,9 @@ async function submit() {
       <text class="error" v-if="error">{{ error }}</text>
 
       <button class="btn-primary" :disabled="busy" @tap="submit">{{ busy ? '请稍候…' : (mode === 'login' ? '登录并同步' : '注册并同步') }}</button>
-      <text class="hint">进度保存在云端，换设备登录后会自动拉取；未登录时可正常离线使用。</text>
+      <text class="hint">无需邮箱，注册后可立即登录。请妥善保管密码（暂无自助找回）；未登录也可正常离线学习。</text>
     </view>
   </view>
-<!-- #endif -->
-<!-- #ifndef H5 -->
-  <view class="page">
-    <view class="head">
-      <view class="head-title">进度保存在本机</view>
-      <view class="head-sub">小程序端暂不支持跨设备同步，答题记录会保存在当前设备中。</view>
-    </view>
-  </view>
-<!-- #endif -->
 </template>
 
 <style scoped>
@@ -109,12 +109,10 @@ async function submit() {
 .hint { display: block; margin-top: 24rpx; font-size: 24rpx; color: var(--ink-3); line-height: 1.7; }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .tab:not(.active):hover { color: var(--ink); }
   .input:hover { border-color: var(--rule-strong); }
   .btn-primary:hover:not([disabled]) { background: #17357a; }
 }
 .tab:focus-visible, .input:focus-visible, .btn-primary:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 </style>

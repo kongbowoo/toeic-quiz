@@ -3,10 +3,8 @@ import { ref, computed } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import { getStore } from '../../common/store-factory.js';
 import { buildPractice, getPassageById, getQuestionById } from '../../common/exam.js';
-// #ifdef H5
 import { getToken } from '../../common/cloud.js';
 import { pullAndApply } from '../../common/sync.js';
-// #endif
 
 const store = getStore();
 const SESSION = 'practice';
@@ -21,7 +19,6 @@ let touched = false;
 
 const LEVELS = ['A', 'B', 'C', 'D'];
 
-// #ifdef H5
 // 把作答状态同步到地址栏：即使本地存储被清理，刷新后也能从 URL 恢复
 function syncUrl() {
   if (typeof window === 'undefined' || !window.history) return;
@@ -38,7 +35,6 @@ function syncUrl() {
     window.history.replaceState(null, '', url.toString());
   } catch { /* ignore */ }
 }
-// #endif
 
 function saveProgress() {
   if (!questions.value.length) return;
@@ -51,9 +47,7 @@ function saveProgress() {
     answered: answered.value,
     correctCount: correctCount.value,
   });
-  // #ifdef H5
   syncUrl();
-  // #endif
 }
 
 function restoreProgress() {
@@ -86,9 +80,7 @@ function restoreFromUrl(options) {
 
 function restore(options) {
   if (restoreProgress()) {
-    // #ifdef H5
     syncUrl();
-    // #endif
     return true;
   }
   if (restoreFromUrl(options)) {
@@ -127,7 +119,6 @@ onLoad((options) => {
   part.value = [5, 6, 7].includes(preferred) ? preferred : 5;
   questions.value = buildPractice(part.value);
   if (restore(options)) return;
-  // #ifdef H5
   if (getToken()) {
     // 本地无进度但已登录：拉取云端进度后再恢复（直接打开练习页也能接上）
     pullAndApply().then(() => {
@@ -138,13 +129,10 @@ onLoad((options) => {
         questions.value = buildPractice(part.value);
       }
       if (restoreProgress()) {
-        // #ifdef H5
         syncUrl();
-        // #endif
       }
     }).catch(() => {});
   }
-  // #endif
 });
 
 // 从错题本 switchTab 过来时触发 onShow（已加载过的 tab 页不会再次 onLoad）
@@ -354,7 +342,6 @@ function switchPart(p) {
 }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .option:not(.selected):not(.correct):not(.wrong):hover { border-color: var(--rule-strong); }
   .option.selected:hover { background: #eef2fb; }
@@ -362,7 +349,6 @@ function switchPart(p) {
   .part-tab:hover { color: var(--ink); }
 }
 .option:focus-visible, .btn-primary:focus-visible, .part-tab:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 
 /* PC 宽屏：题卡 + 侧栏两栏，避免单列被拉长 */
 @media (min-width: 768px) {

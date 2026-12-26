@@ -1,10 +1,8 @@
 <script setup>
 // 应用根容器，页面由 pages.json 路由渲染
-// #ifdef H5
 import { onLaunch } from '@dcloudio/uni-app';
 import { resumePendingSync } from './common/sync.js';
-onLaunch(() => { resumePendingSync(); });
-// #endif
+onLaunch(() => { resumePendingSync(); window.addEventListener('online', resumePendingSync); });
 </script>
 
 <template>
@@ -36,7 +34,6 @@ page {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* #ifdef H5 */
 /* 允许正文文本选中复制（uni-app H5 基础样式默认在 html,body 上禁用 user-select） */
 html, body, uni-page, uni-page-wrapper, uni-page-body, .page {
   -webkit-user-select: text;
@@ -51,9 +48,7 @@ uni-button, .uni-tabbar, .tabs, .tab, .chip, .part-tab, .part-pill, .sheet-item,
   user-select: none;
 }
 ::selection { background: rgba(29, 63, 143, 0.18); color: inherit; }
-/* #endif */
 
-/* #ifdef H5 */
 /* PC 宽屏：内容限宽居中，避免移动端布局被拉伸到整屏 */
 @media (min-width: 768px) {
   html, body { background: #e7e2d6; }
@@ -73,5 +68,4 @@ uni-button, .uni-tabbar, .tabs, .tab, .chip, .part-tab, .part-pill, .sheet-item,
     max-width: 960px;
   }
 }
-/* #endif */
 </style>

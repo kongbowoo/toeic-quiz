@@ -1,177 +1,103 @@
-// H5 本地进度 <-> 云端同步：本地变更防抖推送；拉取时先推本地再按时间戳合并。
-// #ifdef H5
-import { getToken, pullProgress, pushProgress } from './cloud.js';
-
-const STORAGE_KEYS = {
-  records: 'toeic.records',
-  wrong: 'toeic.wrong',
-  history: 'toeic.history',
-  practice: 'toeic.progress.practice',
-  exam: 'toeic.progress.exam',
-  words: 'toeic.words',
-  wordsQuiz: 'toeic.words.quiz',
+import { currentUser, pullProgress, pushProgress } from './cloud.js';
+import { STATE_KEYS, equal, mergeState } from './sync-merge.js';
+const namespace = (uid,key) => uid ? 'toeic.account.'+uid+'.'+key : key;
+const uidNow = () => currentUser()?.id || '';
+const metaKey = uid => namespace(uid,'sync.meta.v2');
+const read = key => {
+  const v=uni.getStorageSync(key);
+  if(v==='' || v===null || v===undefined) return null;
+  try {return typeof v==='string'?JSON.parse(v):v;} catch {return null;}
 };
-const KEY_TO_NAME = Object.fromEntries(Object.entries(STORAGE_KEYS).map(([name, key]) => [key, name]));
-const META_KEY = 'toeic.sync.meta';
-const PENDING_KEY = 'toeic.sync.pending';
-const META_FIELD = '__meta';
-const PUSH_DELAY = 1500;
-
-let dirty = false;      // 有未成功上传的本地变更
-let version = 0;        // 本地变更版本号，用于判断推送/拉取期间是否又有新写入
-let pushTimer = null;
-let flushing = null;
-
-function hasOwn(obj, key) {
-  return Object.prototype.hasOwnProperty.call(obj, key);
+const write = (key,value) => value===null ? uni.removeStorageSync(key) : uni.setStorageSync(key,JSON.stringify(value));
+export const accountStorage = {
+  getStorageSync(key) {return uni.getStorageSync(namespace(uidNow(),key));},
+  setStorageSync(key,value) {uni.setStorageSync(namespace(uidNow(),key),value);},
+  removeStorageSync(key) {uni.removeStorageSync(namespace(uidNow(),key));}
+};
+const getMeta = uid => read(metaKey(uid)) || {};
+function mark(uid,key,entry) {
+  const meta=getMeta(uid);
+  meta[key]=entry;
+  write(metaKey(uid),meta);
 }
-
-function readMeta() {
-  try {
-    const raw = uni.getStorageSync(META_KEY);
-    if (!raw) return {};
-    const val = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    return val && typeof val === 'object' && !Array.isArray(val) ? val : {};
-  } catch { return {}; }
-}
-
-function writeMeta(meta) {
-  try { uni.setStorageSync(META_KEY, JSON.stringify(meta)); } catch { /* ignore */ }
-}
-
-// 记录某个键的本地修改时间，供拉取时判断新旧；返回是否属于需要同步的键
-export function markLocalChange(storageKey) {
-  const name = KEY_TO_NAME[storageKey];
-  if (!name) return false;
-  const meta = readMeta();
-  meta[name] = Date.now();
-  writeMeta(meta);
+export function markLocalChange(key) {
+  const uid=uidNow();
+  if(!uid || !STATE_KEYS.includes(key)) return false;
+  const old=getMeta(uid)[key] || {};
+  mark(uid,key,{...old,dirty:true});
   return true;
 }
-
-function readLocal() {
-  const data = {};
-  const meta = readMeta();
-  const outMeta = {};
-  for (const [name, key] of Object.entries(STORAGE_KEYS)) {
-    let raw;
-    try { raw = uni.getStorageSync(key); } catch { continue; }
-    if (raw === '' || raw === null || raw === undefined) continue;
-    try {
-      data[name] = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (Number(meta[name]) > 0) outMeta[name] = Number(meta[name]);
-    } catch { /* ignore */ }
-  }
-  data[META_FIELD] = outMeta;
-  return data;
-}
-
-function flush() {
-  if (!getToken()) { dirty = false; return Promise.resolve(true); }
-  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
-  if (flushing) return flushing;
-
-  const run = (async () => {
-    let ok = true;
-    // 推送期间若又有本地写入，继续补推，直到版本稳定
-    while (true) {
-      const v = version;
-      try {
-        await pushProgress(readLocal());
-      } catch (e) {
-        console.warn('[sync] 进度上传失败', e);
-        ok = false;
-        break;
-      }
-      if (version === v) {
-        dirty = false;
-        try { uni.removeStorageSync(PENDING_KEY); } catch { /* ignore */ }
-        break;
-      }
-    }
-    return ok;
-  })();
-
-  let tracked;
-  tracked = run.finally(() => { if (flushing === tracked) flushing = null; });
-  flushing = tracked;
-  return tracked;
-}
-
+let timer, active;
 export function scheduleSync() {
-  if (!getToken()) return;
-  dirty = true;
-  version++;
-  // 持久化待推送标记：页面在防抖窗口内被刷新/关闭时，下次启动可补推
-  try { uni.setStorageSync(PENDING_KEY, '1'); } catch { /* ignore */ }
-  if (pushTimer) clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => { pushTimer = null; flush(); }, PUSH_DELAY);
+  if(!uidNow()) return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>pullAndApply().catch(()=>{}),1500);
 }
+export function resumePendingSync() {if(uidNow()) scheduleSync();}
+function guard(uid) {if(uidNow()!==uid) throw new Error('登录状态已经变化');}
 
-// 应用启动时调用：上次未完成的推送立即补发
-export function resumePendingSync() {
-  if (!getToken()) return;
-  try {
-    if (!uni.getStorageSync(PENDING_KEY)) return;
-  } catch { return; }
-  scheduleSync();
+async function sync(uid) {
+  for(let attempt=0;attempt<5;attempt++){
+    guard(uid);
+    const rows=await pullProgress(uid);
+    guard(uid);
+    const remote=new Map((rows||[]).map(row=>[row.state_key,row]));
+    let retry=false;
+    for(const key of STATE_KEYS){
+      guard(uid);
+      const storageKey=namespace(uid,key);
+      const meta=getMeta(uid)[key] || {};
+      const local=read(storageKey), row=remote.get(key);
+      const cloud=row?.payload?.value ?? null;
+      if(!meta.dirty){
+        if(row) write(storageKey,cloud);
+        mark(uid,key,{base:cloud,dirty:false});
+        continue;
+      }
+      const merged=mergeState(key,meta.base??null,local,cloud);
+      if(!equal(merged,cloud)){
+        const ok=await pushProgress(uid,key,merged,row?.revision||0);
+        guard(uid);
+        if(!ok){retry=true;continue;}
+      }
+      const latest=read(storageKey);
+      if(!equal(latest,local)){
+        const newer=mergeState(key,local,latest,merged);
+        write(storageKey,newer);
+        mark(uid,key,{base:merged,dirty:true});
+        retry=true;
+      } else {
+        write(storageKey,merged);
+        mark(uid,key,{base:merged,dirty:false});
+      }
+    }
+    if(!retry && !Object.values(getMeta(uid)).some(v=>v.dirty)) return true;
+  }
+  throw new Error('同步冲突尚未解决，稍后重试');
 }
-
-export async function pullAndApply() {
-  if (!getToken()) return;
-  // 先把未上传的本地变更推上去，避免云端旧数据覆盖本地新进度
-  if (dirty || pushTimer) {
-    const ok = await flush();
-    if (!ok) return; // 上传失败时保留本地，等待下次重试
+export async function pullAndApply(){
+  const uid=uidNow();
+  if(!uid) return false;
+  if(active){
+    if(active.uid===uid) return active.promise;
+    try {await active.promise;}catch{}
+    guard(uid);
   }
-
-  const startVersion = version;
-  const remote = await pullProgress();
-  if (!remote || typeof remote !== 'object') return;
-  if (version !== startVersion) {
-    // 拉取期间本地又有新变更：先推送，不用本次旧结果覆盖
-    flush();
-    return;
-  }
-
-  const remoteMeta = remote[META_FIELD] && typeof remote[META_FIELD] === 'object' ? remote[META_FIELD] : {};
-  const localMeta = readMeta();
-  let localNewer = false;
-  for (const [name, key] of Object.entries(STORAGE_KEYS)) {
-    let localExists = false;
-    try {
-      const raw = uni.getStorageSync(key);
-      localExists = !(raw === '' || raw === null || raw === undefined);
-    } catch { /* ignore */ }
-    const hasRemote = hasOwn(remote, name) && remote[name] !== null;
-
-    if (!hasRemote) {
-      if (localExists) {
-        if (!(Number(localMeta[name]) > 0)) localMeta[name] = Date.now();
-        localNewer = true;
-      } else delete localMeta[name];
-      continue;
-    }
-    if (!localExists) {
-      // 本地无数据：直接采用云端
-      try { uni.setStorageSync(key, JSON.stringify(remote[name])); } catch { /* ignore */ }
-      if (Number(remoteMeta[name]) > 0) localMeta[name] = Number(remoteMeta[name]);
-      else delete localMeta[name];
-      continue;
-    }
-    const rTs = Number(remoteMeta[name]) || 0;
-    const lTs = Number(localMeta[name]) || 0;
-    // 本地修改更晚，或双方都无时间戳（旧数据）时保留本地，避免误覆盖
-    if (rTs === 0 || rTs < lTs) {
-      if (!(lTs > 0)) localMeta[name] = Date.now();
-      localNewer = true;
-      continue;
-    }
-    try { uni.setStorageSync(key, JSON.stringify(remote[name])); } catch { /* ignore */ }
-    localMeta[name] = rTs;
-  }
-  writeMeta(localMeta);
-  // 本地有比云端更新的数据（例如刷新时防抖推送未发出），补一次上传
-  if (localNewer) scheduleSync();
+  const task={uid,promise:null};
+  task.promise=sync(uid).finally(()=>{if(active===task)active=null;});
+  active=task;
+  return task.promise;
 }
-// #endif
+export function hasGuestProgress(){return STATE_KEYS.some(key=>read(key)!==null);}
+export function importGuestProgress(){
+  const uid=uidNow();
+  if(!uid) return;
+  for(const key of STATE_KEYS){
+    const guest=read(key);
+    if(guest===null)continue;
+    const dest=namespace(uid,key),local=read(dest);
+    const combined=mergeState(key,null,guest,local);
+    write(dest,combined);
+    markLocalChange(key);
+  }
+}

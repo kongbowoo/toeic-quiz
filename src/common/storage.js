@@ -1,4 +1,4 @@
-// 存储适配层：小程序 + H5 双端通用。
+// 网页学习记录存储适配层。
 // 关键：H5 端必须保留 uni.xxx 字面调用，uni-app 编译器才能注入对应 API 实现。
 // 因此默认路径直接调用 uni.setStorageSync；注入 api 仅用于 Node 测试。
 
@@ -111,7 +111,7 @@ export function createStore(injected = null, onChange = null) {
     },
     clearAll() {
       Object.values(KEYS).concat(Object.values(SESSION_KEYS)).forEach(k => {
-        try { remove(k); } catch { /* ignore */ }
+        try { remove(k); if (onChange) onChange(k); } catch { /* ignore */ }
       });
     },
   };

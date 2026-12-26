@@ -25,7 +25,6 @@ const partRanges = computed(() => {
   return out;
 });
 
-// #ifdef H5
 function syncUrl() {
   if (typeof window === 'undefined' || !window.history) return;
   try {
@@ -38,16 +37,13 @@ function syncUrl() {
     window.history.replaceState(null, '', url.toString());
   } catch { /* ignore */ }
 }
-// #endif
 
 function goTo(i) {
   if (i < 0 || i >= questions.value.length) return;
   index.value = i;
   showSheet.value = false;
-  // #ifdef H5
   syncUrl();
   if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo({ top: 0, behavior: 'smooth' });
-  // #endif
 }
 
 function jumpPart(p) {
@@ -73,17 +69,13 @@ onLoad((options) => {
   const i = Number(options?.i);
   index.value = Number.isInteger(i) ? Math.max(0, Math.min(i, questions.value.length - 1)) : 0;
   loading.value = false;
-  // #ifdef H5
   syncUrl();
-  // #endif
 });
 </script>
 
 <template>
   <view class="page">
-    <!-- #ifdef H5 -->
     <view class="nav-back" @tap="goPapers">← 返回</view>
-    <!-- #endif -->
     <view class="head">
       <view class="head-eyebrow">EXPLANATION · 逐题讲解</view>
       <view class="head-title">{{ paperTitle }}</view>
@@ -279,14 +271,12 @@ export default {
   .card, .part-strip { animation: none; }
 }
 
-/* #ifdef H5 */
 @media (hover: hover) {
   .part-pill:hover, .sheet-item:hover { border-color: var(--ink-3); }
   .sheet-toggle:hover { color: var(--ink); }
   .btn-ghost:hover:not([disabled]) { color: var(--ink); border-color: var(--ink-3); }
 }
 .part-pill:focus-visible, .sheet-toggle:focus-visible, .sheet-item:focus-visible, .btn-ghost:focus-visible, .btn-primary:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 
 @media (min-width: 768px) {
   .card, .part-strip { max-width: 760px; margin-left: auto; margin-right: auto; }

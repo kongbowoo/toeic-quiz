@@ -34,9 +34,7 @@
     }
   ],
   "globalStyle": {
-    // #ifdef H5
     "navigationStyle": "custom",
-    // #endif
     "navigationBarTextStyle": "black",
     "navigationBarBackgroundColor": "#ffffff",
     "backgroundColor": "#f5f2ea",

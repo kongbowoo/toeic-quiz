@@ -176,7 +176,6 @@ onShow(refresh);
 }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .wrong-item:hover { border-color: var(--rule-strong); }
   .chip:hover { color: var(--ink); }
@@ -184,7 +183,6 @@ onShow(refresh);
   .btn-ghost:hover { color: var(--ink); }
 }
 .wrong-item:focus-visible, .chip:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible { outline: 2px solid var(--accent-wrong); outline-offset: 2px; }
-/* #endif */
 
 /* PC 宽屏：两列索引卡，避免单列被拉成超宽长条 */
 @media (min-width: 768px) {
