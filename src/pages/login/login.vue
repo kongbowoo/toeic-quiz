@@ -2,10 +2,11 @@
 // #ifdef H5
 import { ref } from 'vue';
 import { register, signIn } from '../../common/cloud.js';
-import { pullAndApply, scheduleSync } from '../../common/sync.js';
+import { pullAndApply, hasGuestProgress, importGuestProgress } from '../../common/sync.js';
 
 const mode = ref('login');
 const username = ref('');
+const notice = ref('');
 const password = ref('');
 const busy = ref(false);
 const error = ref('');
@@ -26,17 +27,31 @@ async function submit() {
   error.value = '';
   const name = username.value.trim();
   if (!name || !password.value) {
-    error.value = '请输入用户名和密码';
+    error.value = '请输入邮箱和密码';
     return;
   }
   busy.value = true;
   try {
-    if (mode.value === 'register') await register(name, password.value);
-    else await signIn(name, password.value);
-    await pullAndApply();
-    scheduleSync();
-    uni.showToast({ title: '登录成功', icon: 'success' });
-    setTimeout(() => uni.switchTab({ url: '/pages/index/index' }), 600);
+    if (mode.value === 'register') {
+      const result = await register(name, password.value);
+      if (result.needsConfirmation) {
+        notice.value = '请在邮箱中完成验证，再返回此处登录。';
+        mode.value = 'login';
+        return;
+      }
+    } else await signIn(name, password.value);
+    if (hasGuestProgress()) {
+      const yes = await new Promise(resolve => uni.showModal({
+        title:'导入本机历史记录',
+        content:'只有这些历史记录属于你时才选择导入。原本机记录仍保留；不同账号不会自动导入。',
+        confirmText:'导入', cancelText:'跳过',
+        success:r=>resolve(r.confirm),fail:()=>resolve(false)
+      }));
+      if(yes) importGuestProgress();
+    }
+    try {await pullAndApply();} catch {uni.showToast({title:'登录成功，进度待同步',icon:'none'});}
+    window.location.hash = '#/';
+    window.location.reload();
   } catch (e) {
     error.value = e.message || '操作失败，请重试';
   } finally {
@@ -62,14 +77,15 @@ async function submit() {
       </view>
 
       <view class="field">
-        <text class="label">用户名</text>
-        <input v-model="username" class="input" type="text" placeholder="3-32 位字母、数字或下划线" />
+        <text class="label">邮箱</text>
+        <input v-model="username" class="input" type="text" placeholder="请输入邮箱地址" />
       </view>
       <view class="field">
         <text class="label">密码</text>
         <input v-model="password" class="input" type="password" placeholder="至少 8 位" @confirm="submit" />
       </view>
 
+      <text class="hint" v-if="notice">{{ notice }}</text>
       <text class="error" v-if="error">{{ error }}</text>
 
       <button class="btn-primary" :disabled="busy" @tap="submit">{{ busy ? '请稍候…' : (mode === 'login' ? '登录并同步' : '注册并同步') }}</button>

@@ -1,0 +1,30 @@
+name: TOEIC migration checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:h5
+      - run: npm run build:mp-weixin
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Test desktop and mobile sessions
+        run: |
+          python3 -m http.server 4173 --directory dist/build/h5 > /tmp/toeic-web.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          node tests/live-sync.mjs http://127.0.0.1:4173/

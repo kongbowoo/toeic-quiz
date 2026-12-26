@@ -11,12 +11,17 @@ const dash = ref({ totalAnswered: 0, accuracy: 0, mastery: { 5: 0, 6: 0, 7: 0 },
 import { currentUser, signOut } from '../../common/cloud.js';
 import { pullAndApply } from '../../common/sync.js';
 const user = ref(null);
+const syncStatus = ref('待同步');
 function goLogin() { uni.navigateTo({ url: '/pages/login/login' }); }
 function doLogout() {
   uni.showModal({
     title: '退出登录',
-    content: '退出后本地进度保留，重新登录会再次同步。确定退出吗？',
-    success: (r) => { if (r.confirm) { signOut(); user.value = null; dash.value = getDashboard(store); } },
+    content: '退出后本地记录仅保留在当前账号，重新登录会再次同步。确定退出吗？',
+    success: async (r) => { if (r.confirm) {
+      try { await pullAndApply(); } catch { /* 待上传记录留在当前账号本机空间 */ }
+      try { await signOut(); } catch { /* 本地会话已清除 */ }
+      window.location.hash='#/'; window.location.reload();
+    } },
   });
 }
 // #endif
@@ -27,9 +32,11 @@ async function refresh() {
   user.value = currentUser();
   if (user.value) {
     try {
+      syncStatus.value = '同步中';
       await pullAndApply();
+      syncStatus.value = '已同步';
       dash.value = getDashboard(store);
-    } catch (e) { console.warn('[sync] 拉取失败', e); }
+    } catch { syncStatus.value = '同步待重试'; }
   }
   // #endif
 }
@@ -56,7 +63,7 @@ function go(page) {
       <view class="user-info">
         <text class="user-avatar">{{ (user.username || 'U').slice(0, 1).toUpperCase() }}</text>
         <text class="user-name">{{ user.username }}</text>
-        <text class="sync-badge">已同步</text>
+        <text class="sync-badge" @tap="refresh">{{ syncStatus }}</text>
       </view>
       <text class="logout" @tap="doLogout">退出</text>
     </view>

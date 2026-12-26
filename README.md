@@ -11,7 +11,7 @@
 - **错题本**：自动收集错题，按 Part 或知识点筛选，支持展开解析、单题重做与掌握后移除
 - **单词记忆**：15 类主题约 3000 词，翻卡记忆 + 分类考核，记录掌握度
 - **进度持久化**：答题、模考、单词记忆与考核状态均本地持久化，刷新后继续作答
-- **数据同步**：预留可选的服务端同步接口，本地存储为主、云端按需合并
+- **数据同步**：使用 Supabase Auth 与 PostgreSQL 的账号专属进度，H5 本地与云端双向同步
 
 ## 技术栈
 
@@ -69,8 +69,9 @@ src/
     store-factory.js  # 双端 store 入口
     sync.js           # 本地与服务端进度同步
     explain.js        # 逐题讲解：文章分析、选项辨析、考点拆解
-    cloud.js          # 可选同步接口封装
-    cloud-config.js   # 接口地址与存储键配置
+    cloud.js          # Supabase Auth / REST API
+    cloud-config.js   # Supabase 公共客户端配置
+    sync-merge.js     # 三方合并与版本冲突处理
   pages/              # 页面（Vue SFC）
     index/            # 学习仪表盘
     practice/         # 专项练习与错题重做
@@ -79,7 +80,7 @@ src/
     explain/          # 逐题讲解
     wrong/            # 错题本
     words/            # 单词记忆与考核
-    login/            # 账号登录（用于跨设备同步）
+    login/            # 邮箱账号登录（用于跨设备同步）
   pages.json          # 路由与 tabBar 配置
   manifest.json       # 各端构建配置
   App.vue             # 全局样式与设计令牌
@@ -90,3 +91,15 @@ tests/                # 单元测试
 
 - 题目为**原创仿真题**，非真实托业真题。5 套试卷按真题蓝图（Part 5 30 题 / Part 6 16 题 / Part 7 54 题）组卷，彼此题目零重复；如需扩充，编辑 `src/common/data.js`。
 - 单词数据取自「印帐多益单字资料集」（CC BY-SA 4.0），经繁简转换、筛选与分类整理，仅用于学习用途。原始数据源：https://zifu-digital.web.app/articles/toeic-word-list
+
+## 在线学习与账号同步
+
+访问 [TOEIC Quiz](https://kongbowoo.github.io/toeic-quiz/)。H5 使用邮箱和密码登录 Supabase Auth；如注册要求邮件确认，先完成验证再登录。不同应用共用认证服务，学习记录使用独立的 `toeic_learning_state` 表及 RLS 所有权限制。网页仅包含 publishable key。
+
+- 游客历史记录仍保存在本机，登录后可明确选择导入；不会自动把历史数据迁移到其他账号。
+- 账户本地数据按用户 UUID 隔离；退出后不删除本机记录。登录会话按浏览器标签页保存，刷新后可继续使用。
+- 答题、历史、错题、词汇及当前练习会话按数据类别同步。版本条件更新避免直接覆盖并发写入；累计记录去重合并，错题移除保留，词汇按词条时间戳合并，进行中的会话采用本地编辑优先策略。
+- 进入首页、登录、重新联网及本地写入会触发同步。失败的本地改动保留待重试；点击首页同步状态可手动重试。
+- 微信小程序仍使用本地离线学习；当前云同步仅支持 H5。
+
+数据库定义保存在 `supabase/schema/toeic_learning_state.sql`。部署流程由 GitHub Actions 自动完成，不能将管理员密钥写入仓库。

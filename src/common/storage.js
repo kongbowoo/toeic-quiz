@@ -111,7 +111,7 @@ export function createStore(injected = null, onChange = null) {
     },
     clearAll() {
       Object.values(KEYS).concat(Object.values(SESSION_KEYS)).forEach(k => {
-        try { remove(k); } catch { /* ignore */ }
+        try { remove(k); if (onChange) onChange(k); } catch { /* ignore */ }
       });
     },
   };

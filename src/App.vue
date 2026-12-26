@@ -3,7 +3,7 @@
 // #ifdef H5
 import { onLaunch } from '@dcloudio/uni-app';
 import { resumePendingSync } from './common/sync.js';
-onLaunch(() => { resumePendingSync(); });
+onLaunch(() => { resumePendingSync(); window.addEventListener('online', resumePendingSync); });
 // #endif
 </script>
 

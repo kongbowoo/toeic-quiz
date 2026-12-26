@@ -1,4 +1,5 @@
-// CloudBase HTTP 网关（自建账号与进度同步接口）
-export const API_BASE = 'https://smooth-lamprey-d2gzjz5dpaacb15f4-1566805843.ap-shanghai.app.tcloudbase.com/api';
-export const TOKEN_KEY = 'toeic.token';
-export const USER_KEY = 'toeic.user';
+// Supabase client configuration (public, not an admin key).
+export const API_BASE = 'https://ijttkjibhnjdpwlglhrf.supabase.co';
+export const PUBLISHABLE_KEY = 'sb_publishable_pRB-vWzAp8LK1DNTOv43DQ_ur8p5_g7';
+export const SESSION_KEY = 'toeic.supabase.session.v1';
+export const TABLE = 'toeic_learning_state';

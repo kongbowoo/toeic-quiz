@@ -1,7 +1,0 @@
-{
-  "name": "toeic-api",
-  "version": "1.0.0",
-  "dependencies": {
-    "@cloudbase/js-sdk": "3.11.4"
-  }
-}
