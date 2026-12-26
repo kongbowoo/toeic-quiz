@@ -141,3 +141,37 @@ test('稳定 ID 锁定：题目与短文的 key→id 必须与 tools/id_map.json
     assert.ok(n < IDMAP.next[key], `短文 ${p.key} 的编号 ${p.id} 不在水位内（next=${IDMAP.next[key]}）`);
   }
 });
+
+test('题干与选项文本质量：空格齐全、无重复选项、无页面残留与全角标点', () => {
+  const LEAK = /(?:#\s*)?PART\s*[567]\b|Directions\s*[:：]|新托业全真题库|全新全真题库|GO ON TO THE NEXT PAGE|目标分数|Questions?\s*\d+\s*[-–—]\s*\d+\s*refer/i;
+  const FW = /[，；：！（）]/;
+
+  for (const q of ALL_QUESTIONS) {
+    // Part5 是单句填空，题干必须保留空位占位符，否则无法作答
+    if (q.part === 5) {
+      assert.match(q.question, /_{2,}/, `Part5 题干缺空格: ${q.id} ${q.key}`);
+    }
+    // 题干不应残留题号、LaTeX 转义、页面说明或全角标点
+    assert.doesNotMatch(q.question, /^\s*\d{2,3}\.\s/, `题干残留题号: ${q.id}`);
+    assert.doesNotMatch(q.question, /\\_|\$\\_/, `题干残留 LaTeX: ${q.id}`);
+    assert.doesNotMatch(q.question, LEAK, `题干混入页面说明: ${q.id}`);
+    assert.doesNotMatch(q.question, FW, `题干含全角标点: ${q.id}`);
+    assert.doesNotMatch(q.question, /\s{2,}/, `题干含多余空格: ${q.id}`);
+
+    // 选项：四选一互不相同、无页面残留、无全角标点、无断词空格
+    const opts = q.options.map(o => o.trim());
+    assert.equal(new Set(opts.map(o => o.toLowerCase())).size, 4, `选项重复: ${q.id} ${JSON.stringify(opts)}`);
+    for (const o of opts) {
+      assert.doesNotMatch(o, LEAK, `选项混入页面说明: ${q.id} ${o}`);
+      assert.doesNotMatch(o, FW, `选项含全角标点: ${q.id} ${o}`);
+      assert.doesNotMatch(o, /[a-z]- [a-z]/, `选项含断词空格: ${q.id} ${o}`);
+    }
+    // 解析不应夹带页面页眉/页脚
+    assert.doesNotMatch(q.explanation, /GO ON TO THE NEXT PAGE|新托业全真题库|目标分数/, `解析混入页面页眉: ${q.id}`);
+  }
+
+  for (const p of PASSAGES) {
+    assert.doesNotMatch(p.text, LEAK, `短文混入页面说明: ${p.id}`);
+    assert.doesNotMatch(p.text, FW, `短文含全角标点: ${p.id}`);
+  }
+});
