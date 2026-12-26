@@ -1,0 +1,60 @@
+name: Deploy TOEIC Quiz to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Configure H5 project site path
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const path = "src/manifest.json";
+            const manifest = JSON.parse(fs.readFileSync(path, "utf8"));
+            manifest.h5 ??= {};
+            manifest.h5.router ??= {};
+            manifest.h5.router.mode = "hash";
+            manifest.h5.router.base = "/" + process.env.GITHUB_REPOSITORY.split("/")[1] + "/";
+            fs.writeFileSync(path, JSON.stringify(manifest, null, 2));
+          '
+      - name: Build H5
+        run: npm run build:h5
+      - name: Verify output
+        run: |
+          test -s dist/build/h5/index.html
+          touch dist/build/h5/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/build/h5
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
