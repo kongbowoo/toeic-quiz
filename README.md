@@ -94,6 +94,8 @@ tests/                # 单元测试
 
 访问 [TOEIC Quiz](https://kongbowoo.github.io/toeic-quiz/)。H5 使用邮箱和密码登录 Supabase Auth；如注册要求邮件确认，先完成验证再登录。不同应用共用认证服务，学习记录使用独立的 `toeic_learning_state` 表及 RLS 所有权限制。网页仅包含 publishable key。
 
+注册邮件的回调地址为 `https://kongbowoo.github.io/toeic-quiz/?auth=signup`。在共享 Supabase 项目 Authentication → URL Configuration 中追加该完整 Redirect URL（不要替换其他应用的 Site URL 或 Redirect URLs）。验证后回到登录页，用户仍须输入自己的密码。若项目未配置自定义 SMTP，默认邮件服务仅支持项目团队的邮箱；公开注册需配置自定义 SMTP，保留邮件确认。
+
 - 游客历史记录仍保存在本机，登录后可明确选择导入；不会自动把历史数据迁移到其他账号。
 - 账户本地数据按用户 UUID 隔离；退出后不删除本机记录。登录会话按浏览器标签页保存，刷新后可继续使用。
 - 答题、历史、错题、词汇及当前练习会话按数据类别同步。版本条件更新避免直接覆盖并发写入；累计记录去重合并，错题移除保留，词汇按词条时间戳合并，进行中的会话采用本地编辑优先策略。

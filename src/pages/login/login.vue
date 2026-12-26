@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import { register, signIn } from '../../common/cloud.js';
 import { pullAndApply, hasGuestProgress, importGuestProgress } from '../../common/sync.js';
 
@@ -9,10 +10,15 @@ const notice = ref('');
 const password = ref('');
 const busy = ref(false);
 const error = ref('');
+onLoad(options => {
+  if (options?.confirmation === 'returned') notice.value = '验证链接已返回，请使用邮箱和密码登录。';
+  if (options?.confirmation === 'error') error.value = '验证链接已失效或无效，请重新注册或联系管理员。';
+});
 
 function switchMode(m) {
   mode.value = m;
   error.value = '';
+  notice.value = '';
 }
 
 function goBack() {
@@ -29,12 +35,20 @@ async function submit() {
     error.value = '请输入邮箱和密码';
     return;
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name)) {
+    error.value = '请输入有效邮箱地址'; return;
+  }
+  if (mode.value === 'register' && password.value.length < 8) {
+    error.value = '注册密码至少需要 8 位'; return;
+  }
+  notice.value = '';
   busy.value = true;
   try {
     if (mode.value === 'register') {
       const result = await register(name, password.value);
       if (result.needsConfirmation) {
-        notice.value = '请在邮箱中完成验证，再返回此处登录。';
+        notice.value = '请检查邮箱及垃圾邮件文件夹。完成验证后，返回此处使用邮箱和密码登录。';
+        password.value = '';
         mode.value = 'login';
         return;
       }

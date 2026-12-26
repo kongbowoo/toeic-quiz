@@ -1,4 +1,4 @@
-import { API_BASE, PUBLISHABLE_KEY, SESSION_KEY, TABLE } from './cloud-config.js';
+import { API_BASE, PUBLISHABLE_KEY, SESSION_KEY, TABLE, AUTH_REDIRECT } from './cloud-config.js';
 
 function loadSession() {
   try { const s = JSON.parse(sessionStorage.getItem(SESSION_KEY)); return s?.user?.id && s.access_token ? s : null; } catch { return null; }
@@ -17,8 +17,9 @@ async function request(path, {method='GET', body, token, headers={}} = {}) {
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const e = new Error(data?.msg || data?.message || data?.error_description || '请求失败 ('+response.status+')');
-    e.status = response.status; throw e;
+    const code = data?.error_code || data?.code || data?.error;
+    const e = new Error(authErrorMessage(code, data?.msg || data?.message || data?.error_description, response.status));
+    e.status = response.status; e.code = code; throw e;
   }
   return data;
 }
@@ -27,7 +28,7 @@ export function currentUser() {
 }
 export function getToken() { return loadSession()?.access_token || ''; }
 export async function register(email,password) {
-  const data=await request('/auth/v1/signup',{method:'POST',body:{email,password}});
+  const data=await request('/auth/v1/signup?redirect_to='+encodeURIComponent(AUTH_REDIRECT),{method:'POST',body:{email:email.trim(),password}});
   if (!data?.access_token) return {needsConfirmation:true};
   saveSession(data); return data;
 }
@@ -41,7 +42,7 @@ async function accessToken(uid) {
   if (s.expires_at > Date.now()/1000+60) return s.access_token;
   if (!refreshing) refreshing=(async()=>{
     const data=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}});
-    if (currentUser()?.id!==uid || data?.user?.id!==uid) throw new Error('登录状态已变化');
+    if (loadSession()?.refresh_token!==s.refresh_token || currentUser()?.id!==uid || data?.user?.id!==uid) throw new Error('登录状态已变化');
     saveSession(data); return data.access_token;
   })().finally(()=>{refreshing=null;});
   return refreshing;
@@ -66,4 +67,35 @@ export async function pushProgress(uid,key,payload,revision) {
           {method:'PATCH',token,headers,body:{payload:{value:payload},revision:revision+1}});
     return Array.isArray(rows) && rows.length===1;
   } catch(e) {if(e.status===409) return false; throw e;}
+}
+
+export function authErrorMessage(code, fallback, status) {
+  const messages = {
+    email_address_invalid: '邮箱地址无效，请使用真实邮箱。',
+    email_address_not_authorized: '暂时无法向该邮箱发送验证邮件，请联系管理员配置邮件服务。',
+    email_not_confirmed: '邮箱尚未验证，请先完成验证再登录。',
+    signup_disabled: '注册暂未开放，请联系管理员。',
+    email_provider_disabled: '邮箱注册暂未开放，请联系管理员。',
+    invalid_credentials: '邮箱或密码错误，请检查后重试。',
+    weak_password: '密码强度不足，请使用至少 8 位且较复杂的密码。',
+    user_already_exists: '该邮箱可能已注册，请尝试登录。',
+    over_email_send_rate_limit: '验证邮件发送过于频繁，请稍后再试。',
+    over_request_rate_limit: '请求过于频繁，请稍后再试。',
+    unexpected_failure: '服务暂时无法处理请求，请稍后重试或联系管理员。'
+  };
+  if (code && Object.hasOwn(messages, code)) return messages[code];
+  if (status === 429) return '请求过于频繁，请稍后再试。';
+  return fallback || '请求失败 ('+status+')';
+}
+// Email confirmation may return an implicit Auth fragment. Never interpret it as an H5 route,
+// persist callback tokens, or trust the URL as proof of identity. Require password login.
+export function signupCallbackTarget(href) {
+  const url = new URL(href);
+  if (url.searchParams.get('auth') !== 'signup') return null;
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const failed = url.searchParams.has('error') || url.searchParams.has('error_code') ||
+    fragment.has('error') || fragment.has('error_code');
+  url.search = '';
+  url.hash = '/pages/login/login?confirmation='+(failed?'error':'returned');
+  return url.pathname + url.hash;
 }
