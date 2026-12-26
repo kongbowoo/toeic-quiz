@@ -91,6 +91,15 @@ tests/                # 单元测试
 - 上述资料为出版全真/实战模拟试题，**非 ETS 官方历年真题**；个别 PDF 存在 OCR 识别噪声，已做文本清洗与定点校对。4 道短信截图题因原始 PDF 未提取出图片文字，已用《全新全真题库一》同型题组补位。如需扩充，编辑 `src/common/data.js`。
 - 单词数据取自「印帐多益单字资料集」（CC BY-SA 4.0），经繁简转换、筛选与分类整理，仅用于学习用途。原始数据源：https://zifu-digital.web.app/articles/toeic-word-list
 
+## 题库扩容与 ID 稳定性
+
+题目 ID（`P5-001`…`P7-540`）与短文 ID（`PS6-001`…）是位置编号，错题本、答题记录、模考成绩和未完成会话都按这些 ID 关联。为避免后续加题导致已有记录错位，题库使用 `tools/id_map.json` 把每个 ID 永久绑定到**来源键**（题目为 `卷前缀+原题号`，如 `GB8-101`；短文为解析时的原始 passage 键）：
+
+- `src/common/data.js` 中每道题与每篇短文都带 `key` 字段；`tools/id_map.json` 记录 `key → id` 的固定映射和每个 Part 的 `next` 水位。
+- 映射表随仓库提交，**只能追加新条目，不能手改或删除旧条目**。
+- 扩题时在构建脚本的 `ORDER` 末尾追加新卷并重新生成题库：旧来源键沿用原 ID，新来源键从水位起领取新号（Part 5 ≥ 301、Part 6 ≥ 161、Part 7 ≥ 541），水位只增不减，已下架题目的编号也不会被复用。
+- `tests/data.test.js` 会校验 `data.js` 与映射表逐一对应，一旦旧题 ID 被改动测试即失败。
+
 ## 在线学习与账号同步
 
 访问 [TOEIC Quiz](https://kongbowoo.github.io/toeic-quiz/)。H5 使用用户名（3–32 位字母、数字或下划线，不区分大小写）和密码注册、登录，不需要提供邮箱。不同应用共用认证服务，学习记录使用独立的 `toeic_learning_state` 表及 RLS 所有权限制。网页仅包含 publishable key。

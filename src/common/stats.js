@@ -29,7 +29,7 @@ export function getDashboard(store) {
     accuracy,
     mastery,
     paperDone,
-    wrongCount: store.getWrongIds().length,
+    wrongCount: getWrongQuestions(store).length,
     bestScores,
   };
 }

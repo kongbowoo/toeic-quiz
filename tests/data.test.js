@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { PASSAGES, QUESTION_BANK, MOCK_PAPERS } from '../src/common/data.js';
+
+const IDMAP = JSON.parse(fs.readFileSync(new URL('../tools/id_map.json', import.meta.url), 'utf8'));
 
 const ALL_QUESTIONS = Object.values(QUESTION_BANK).flat();
 const PAPER_IDS = ['GB-04', 'GB-05', 'GB-06', 'GB-07', 'GB-08'];
@@ -102,5 +105,39 @@ test('每套试卷的 Part6/Part7 短文均完整成组', () => {
       }
       assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), part === 6 ? 16 : 54);
     }
+  }
+});
+
+test('稳定 ID 锁定：题目与短文的 key→id 必须与 tools/id_map.json 一致', () => {
+  const qmap = IDMAP.questions;
+  const pmap = IDMAP.passages;
+
+  const keys = new Set();
+  for (const q of ALL_QUESTIONS) {
+    assert.ok(q.key, `题缺稳定键 key: ${q.id}`);
+    assert.ok(!keys.has(q.key), `题 key 重复: ${q.key}`);
+    keys.add(q.key);
+    assert.equal(qmap[q.key], q.id, `题 ${q.key} 的 ID 与映射表不一致（旧题 ID 被改动）`);
+  }
+  for (const p of PASSAGES) {
+    assert.ok(p.key, `短文缺稳定键 key: ${p.id}`);
+    assert.equal(pmap[p.key], p.id, `短文 ${p.key} 的 ID 与映射表不一致`);
+  }
+
+  // 映射表只增不减：允许保留已下架题目的旧条目，但 ID 必须一对一，且编号必须小于 next 水位
+  assert.ok(Object.keys(qmap).length >= ALL_QUESTIONS.length, '映射表题目条目不得少于题库');
+  assert.ok(Object.keys(pmap).length >= PASSAGES.length, '映射表短文条目不得少于短文数');
+  assert.equal(new Set(Object.values(qmap)).size, Object.keys(qmap).length, '映射表题目 ID 必须唯一');
+  assert.equal(new Set(Object.values(pmap)).size, Object.keys(pmap).length, '映射表短文 ID 必须唯一');
+
+  const limit = { 5: IDMAP.next.q5, 6: IDMAP.next.q6, 7: IDMAP.next.q7 };
+  for (const q of ALL_QUESTIONS) {
+    const n = Number(q.id.split('-')[1]);
+    assert.ok(n < limit[q.part], `题 ${q.key} 的编号 ${q.id} 不在水位内（next=${limit[q.part]}）`);
+  }
+  for (const p of PASSAGES) {
+    const n = Number(p.id.split('-')[1]);
+    const key = p.part === 6 ? 'p6' : 'p7';
+    assert.ok(n < IDMAP.next[key], `短文 ${p.key} 的编号 ${p.id} 不在水位内（next=${IDMAP.next[key]}）`);
   }
 });

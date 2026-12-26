@@ -71,6 +71,7 @@ export function createExamEngine(questions, { store: injectedStore = null, paper
       const result = gradeAnswers(questions, session.answers);
       store.addExamResult({
         paperId,
+        paperLabel: title,
         score: result.score,
         correct: result.correct,
         total: result.total,
