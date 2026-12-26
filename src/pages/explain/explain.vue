@@ -13,6 +13,11 @@ const showSheet = ref(false);
 const loading = ref(true);
 
 const current = computed(() => questions.value[index.value] || null);
+const openPassageZh = ref(null);
+function togglePassageZh() {
+  const id = current.value?.id || null;
+  openPassageZh.value = openPassageZh.value === id ? null : id;
+}
 const detail = computed(() => current.value ? explainQuestion(current.value, questions.value) : null);
 const partRanges = computed(() => {
   const out = [];
@@ -79,7 +84,7 @@ onLoad((options) => {
     <view class="head">
       <view class="head-eyebrow">EXPLANATION · 逐题讲解</view>
       <view class="head-title">{{ paperTitle }}</view>
-      <view class="head-sub">句子解析 · 文章解析 · 选项辨析 · 考点拆解</view>
+      <view class="head-sub">句子翻译 · 关键词 · 文章译文 · 选项辨析 · 考点拆解</view>
     </view>
 
     <view v-if="!loading && detail" class="content">
@@ -126,12 +131,14 @@ onLoad((options) => {
           <text class="tip-k">阅读要点</text>
           <text class="tip-v">{{ detail.passage.genreTip }} 本篇共 {{ detail.passage.questionCount }} 题，高亮句为本题解析的原文依据。</text>
         </view>
+        <view class="passage-zh-toggle" @tap="togglePassageZh">{{ openPassageZh === current.id ? '收起文章译文 ↑' : '展开文章译文 ↓' }}</view>
+        <view class="passage-zh" v-if="openPassageZh === current.id && detail.passage.zh">{{ detail.passage.zh }}</view>
       </view>
 
-      <!-- 句子解析：还原本题所在句并填入正确答案 -->
+      <!-- 句子翻译：填入答案的完整句 + 中文译文 + 关键词释义 -->
       <view class="card sentence-card">
         <view class="sec-head">
-          <text class="sec-label">句子解析</text>
+          <text class="sec-label">句子翻译</text>
           <text class="genre-tag">{{ detail.sentence.label }}</text>
         </view>
         <view class="sentence-box">
@@ -142,8 +149,16 @@ onLoad((options) => {
         <view class="sentence-line" v-if="!detail.sentence.filled && detail.part === 5">
           <text class="z-k">答案</text><text class="z-v">原题题干未保留空格，正确答案为 <text class="ans-inline">{{ detail.sentence.answerText }}</text>。</text>
         </view>
-        <view class="sentence-line" v-if="detail.sentence.zh">
-          <text class="z-k">参考句意</text><text class="z-v">{{ detail.sentence.zh }}</text>
+        <view class="sentence-zh" v-if="detail.sentence.zh">
+          <text class="zh-k">中文译文</text>
+          <text class="zh-v">{{ detail.sentence.zh }}</text>
+        </view>
+        <view class="word-list" v-if="detail.sentence.keywords.length">
+          <text class="word-title">关键词</text>
+          <view class="word-row" v-for="kw in detail.sentence.keywords" :key="kw.word">
+            <text class="word-en">{{ kw.word }}</text>
+            <text class="word-mean">{{ kw.mean }}</text>
+          </view>
         </view>
         <view class="sentence-line">
           <text class="z-k">解题思路</text><text class="z-v">{{ detail.sentence.tip }}</text>
@@ -253,6 +268,17 @@ export default {
 .sentence-line { margin-top: 16rpx; font-size: 25rpx; line-height: 1.75; }
 .sentence-line .z-k { font-family: var(--font-mono); font-size: 20rpx; color: var(--amber); margin-right: 12rpx; }
 .sentence-line .z-v { color: var(--ink-2); }
+.sentence-zh { margin-top: 16rpx; padding: 16rpx 20rpx; border-radius: 8rpx; background: #fffefb; border: 2rpx solid var(--rule); border-left: 4rpx solid var(--accent-word); }
+.zh-k { display: block; font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.1em; color: var(--accent-word); margin-bottom: 6rpx; }
+.zh-v { display: block; font-size: 28rpx; line-height: 1.85; color: var(--ink); }
+.word-list { margin-top: 16rpx; }
+.word-title { display: block; font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 6rpx; }
+.word-row { display: flex; align-items: baseline; gap: 16rpx; padding: 8rpx 0; border-bottom: 2rpx dotted var(--rule); }
+.word-row:last-child { border-bottom: none; }
+.word-en { flex-shrink: 0; font-family: var(--font-mono); font-size: 24rpx; font-weight: 700; color: var(--accent-word); }
+.word-mean { font-size: 24rpx; color: var(--ink-2); line-height: 1.55; }
+.passage-zh-toggle { margin-top: 14rpx; font-family: var(--font-mono); font-size: 22rpx; color: var(--accent-word); padding: 8rpx 2rpx; }
+.passage-zh { margin-top: 10rpx; padding: 18rpx 20rpx; border-radius: 8rpx; background: #fffefb; border: 2rpx solid var(--rule); font-size: 26rpx; line-height: 1.85; color: var(--ink-2); }
 
 /* 题目与选项 */
 .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }

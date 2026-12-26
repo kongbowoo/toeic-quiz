@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPaper } from '../src/common/exam.js';
 import { analyzePassage, analyzeOptions, analyzePoint, analyzeSentence, extractZhTranslation, explainQuestion, wordForm } from '../src/common/explain.js';
+import { SENTENCE_ZH, KEYWORD_ZH, PASSAGE_ZH } from '../src/common/translations.js';
+import { QUESTION_BANK, PASSAGES } from '../src/common/data.js';
 
 test('wordForm 对典型词形给出准确标签，对歧义 returning 空', () => {
   assert.equal(wordForm('practical'), '形容词');
@@ -105,4 +107,26 @@ test('explainQuestion 为每题提供句子解析，Part6/7 带文章概览', ()
       assert.ok(e.passage.sentenceCount > 0 && e.passage.wordCount > 0, `${q.id} 缺文章概览`);
     }
   }
+});
+
+test('每道题都有中文译文与关键词释义，每篇短文都有全文中文译文', () => {
+  const zhRe = /[\u4e00-\u9fff]/;
+  const allQ = [5, 6, 7].flatMap(p => QUESTION_BANK[p]);
+  for (const q of allQ) {
+    const zh = SENTENCE_ZH[q.key];
+    assert.ok(zh && zhRe.test(zh) && zh.length >= 4, `题 ${q.key} 缺中文译文`);
+    const kws = KEYWORD_ZH[q.key];
+    assert.ok(Array.isArray(kws) && kws.length >= 1, `题 ${q.key} 没有关键词`);
+    for (const [w, m] of kws) {
+      assert.ok(w && w.length >= 2, `题 ${q.key} 关键词为空`);
+      assert.ok(m && zhRe.test(m), `题 ${q.key} 关键词 ${w} 缺中文释义`);
+    }
+  }
+  assert.equal(Object.keys(SENTENCE_ZH).length, 1000);
+  assert.equal(Object.keys(KEYWORD_ZH).length, 1000);
+  for (const p of PASSAGES) {
+    const zh = PASSAGE_ZH[p.key];
+    assert.ok(zh && zhRe.test(zh) && zh.length > 30, `短文 ${p.key} 缺文章译文`);
+  }
+  assert.equal(Object.keys(PASSAGE_ZH).length, 190);
 });

@@ -1,5 +1,6 @@
 // 讲解分析引擎：从题库真实字段派生「文章分析 / 选项辨析 / 考点拆解」，不臆造内容。
 import { getPassageById } from './exam.js';
+import { SENTENCE_ZH, KEYWORD_ZH, PASSAGE_ZH } from './translations.js';
 
 const LEVELS = ['A', 'B', 'C', 'D'];
 
@@ -131,6 +132,8 @@ export function analyzePassage(question, allQuestions = []) {
     questionCount: siblings.length,
     sentenceCount,
     wordCount,
+    // 整篇文章中文译文（按短文稳定 key 索引）
+    zh: PASSAGE_ZH[passage.key] || '',
   };
 }
 
@@ -164,8 +167,9 @@ function splitAround(sentence, re, answerText) {
 export function analyzeSentence(question, passage = null) {
   const info = TOPIC_INFO[question.topic] || { name: question.topic || '综合考点', tip: '结合题干与上下文逐项排除。' };
   const answerText = question.options[question.answer] || '';
-  // 只有 Part7 的解析才会引述原文译文；Part5/6 解析引号内多为词义，展示会误导
-  const zh = question.part === 7 ? extractZhTranslation(question.explanation) : '';
+  // 译文与关键词释义按题库稳定 key 索引；缺失时回退到解析中自带的中文译文
+  const zh = SENTENCE_ZH[question.key] || (question.part === 7 ? extractZhTranslation(question.explanation) : '');
+  const keywords = (KEYWORD_ZH[question.key] || []).map(([word, mean]) => ({ word, mean }));
   let before = '';
   let after = '';
   let segments = null;
@@ -215,6 +219,7 @@ export function analyzeSentence(question, passage = null) {
     segments: segments || [{ text: raw || String(question.question || ''), ans: false }],
     filled,
     zh,
+    keywords,
     tip: info.tip,
   };
 }

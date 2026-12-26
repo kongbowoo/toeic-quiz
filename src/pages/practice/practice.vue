@@ -148,8 +148,14 @@ onShow(() => {
 const current = computed(() => questions.value[index.value]);
 const passage = computed(() => current.value?.passageId ? getPassageById(current.value.passageId) : null);
 const isCorrect = computed(() => chosen.value === current.value?.answer);
-// 提交后生成完整解答：句子解析 + 文章解析 + 选项辨析 + 考点拆解
+// 提交后生成完整解答：句子翻译 + 关键词释义 + 本题解析 + 文章解析
 const detail = computed(() => (answered.value && current.value ? explainQuestion(current.value, questions.value) : null));
+// 文章译文默认折叠，按题展开
+const openPassageZh = ref(null);
+function togglePassageZh() {
+  const id = current.value?.id || null;
+  openPassageZh.value = openPassageZh.value === id ? null : id;
+}
 
 function select(i) {
   if (answered.value) return;
@@ -214,7 +220,7 @@ function switchPart(p) {
     <view class="head">
       <view class="head-eyebrow">{{ redoMode ? 'REDO · 错题重做' : 'PRACTICE · 专项练习' }}</view>
       <view class="head-title">{{ redoMode ? '错题重做' : '专项练习 · Part ' + part }}</view>
-      <view class="head-sub">{{ redoMode ? '重新作答这道错题' : '逐题作答，提交后查看句子解析与文章解析' }}</view>
+      <view class="head-sub">{{ redoMode ? '重新作答这道错题' : '逐题作答，提交后查看中文译文与关键词释义' }}</view>
     </view>
 
     <view class="card" v-if="current">
@@ -254,9 +260,9 @@ function switchPart(p) {
       <view class="explain" v-if="answered && detail">
         <view class="explain-head" :class="isCorrect ? 'right' : 'incorrect'">{{ isCorrect ? '回答正确' : '回答错误' }} · 正确答案 {{ LEVELS[current.answer] }}</view>
 
-        <!-- 句子解析：还原本题所在句并填入正确答案 -->
+        <!-- 句子翻译：填入答案的完整句 + 中文译文 + 关键词释义 -->
         <view class="ex-block">
-          <view class="ex-label"><text>句子解析</text><text class="ex-pill">{{ detail.sentence.label }}</text></view>
+          <view class="ex-label"><text>句子翻译</text><text class="ex-pill">{{ detail.sentence.label }}</text></view>
           <view class="sent-box">
             <text v-if="detail.sentence.before" class="sent-ctx">{{ detail.sentence.before }} </text>
             <text class="sent-main"><text v-for="(seg, si) in detail.sentence.segments" :key="si" :class="{ 'ans-mark': seg.ans }">{{ seg.text }}</text></text>
@@ -265,8 +271,16 @@ function switchPart(p) {
           <view class="sent-line" v-if="!detail.sentence.filled && detail.part === 5">
             <text class="k">答案</text><text class="v">原题题干未保留空格，正确答案为 <text class="ans-inline">{{ detail.sentence.answerText }}</text>。</text>
           </view>
-          <view class="sent-line" v-if="detail.sentence.zh">
-            <text class="k">参考句意</text><text class="v">{{ detail.sentence.zh }}</text>
+          <view class="trans-box" v-if="detail.sentence.zh">
+            <text class="trans-k">中文译文</text>
+            <text class="trans-v">{{ detail.sentence.zh }}</text>
+          </view>
+          <view class="kw-block" v-if="detail.sentence.keywords.length">
+            <text class="kw-title">关键词</text>
+            <view class="kw-row" v-for="kw in detail.sentence.keywords" :key="kw.word">
+              <text class="kw-word">{{ kw.word }}</text>
+              <text class="kw-mean">{{ kw.mean }}</text>
+            </view>
           </view>
           <view class="sent-line">
             <text class="k">解题思路</text><text class="v">{{ detail.sentence.tip }}</text>
@@ -279,28 +293,6 @@ function switchPart(p) {
           <text class="explain-text">{{ detail.point.explanation }}</text>
         </view>
 
-        <!-- 选项辨析 -->
-        <view class="ex-block">
-          <view class="ex-label"><text>选项辨析</text></view>
-          <view
-            class="opt-row"
-            v-for="o in detail.options"
-            :key="o.key"
-            :class="{ right: o.isCorrect, picked: o.key === LEVELS[chosen] && !o.isCorrect }"
-          >
-            <view class="opt-line">
-              <text class="opt-key-sm">{{ o.key }}</text>
-              <text class="opt-txt-sm">{{ o.text }}</text>
-              <text v-if="o.isCorrect" class="mark-ok">✓</text>
-              <text v-else-if="o.key === LEVELS[chosen]" class="mark-no">✕</text>
-            </view>
-            <view class="opt-note">
-              <text v-if="o.form" class="form-tag">{{ o.form }}</text>
-              <text class="note-txt">{{ o.note }}</text>
-            </view>
-          </view>
-        </view>
-
         <!-- 文章解析（Part 6 / 7） -->
         <view class="ex-block" v-if="detail.passage">
           <view class="ex-label"><text>文章解析</text><text class="ex-pill">{{ detail.passage.genre }}</text></view>
@@ -311,6 +303,8 @@ function switchPart(p) {
           <view class="sent-line">
             <text class="k">定位说明</text><text class="v">上方短文中高亮句为本题解析的原文依据，并附前后句语境。</text>
           </view>
+          <view class="art-zh-toggle" @tap="togglePassageZh">{{ openPassageZh === current.id ? '收起文章译文 ↑' : '展开文章译文 ↓' }}</view>
+          <view class="art-zh" v-if="openPassageZh === current.id && detail.passage.zh">{{ detail.passage.zh }}</view>
         </view>
       </view>
 
@@ -395,22 +389,21 @@ function switchPart(p) {
 .sent-line .v { color: var(--ink-2); }
 .passage-text.key-sent { background: rgba(146, 64, 14, 0.12); color: var(--ink); border-bottom: 2rpx solid var(--amber); }
 
-/* 选项辨析 */
-.opt-row { border: 2rpx solid var(--rule); border-radius: 8rpx; padding: 14rpx 16rpx; background: #fffefb; margin-bottom: 10rpx; }
-.opt-row:last-child { margin-bottom: 0; }
-.opt-row.right { border-color: var(--ok-green); background: #eef7ef; }
-.opt-row.picked { border-color: var(--accent-wrong); background: rgba(184, 69, 42, 0.06); }
-.opt-line { display: flex; align-items: baseline; gap: 12rpx; }
-.opt-key-sm { width: 28rpx; flex-shrink: 0; font-family: var(--font-mono); font-weight: 700; font-size: 21rpx; color: var(--ink-2); }
-.opt-txt-sm { flex: 1; font-size: 25rpx; line-height: 1.5; color: var(--ink); }
-.mark-ok { color: var(--ok-green); font-weight: 700; font-size: 26rpx; }
-.mark-no { color: var(--accent-wrong); font-weight: 700; font-size: 24rpx; }
-.opt-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8rpx; margin: 6rpx 0 0 40rpx; font-size: 22rpx; line-height: 1.5; color: var(--ink-3); }
-.form-tag { font-family: var(--font-mono); font-size: 19rpx; color: var(--accent-word); border: 2rpx solid rgba(29, 63, 143, 0.25); border-radius: 4rpx; padding: 0 8rpx; }
-.note-txt { flex: 1; }
+/* 译文与关键词 */
+.trans-box { margin-top: 14rpx; padding: 16rpx 18rpx; border-radius: 8rpx; background: #fffefb; border: 2rpx solid var(--rule); border-left: 4rpx solid var(--accent-word); }
+.trans-k { display: block; font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.1em; color: var(--accent-word); margin-bottom: 6rpx; }
+.trans-v { display: block; font-size: 28rpx; line-height: 1.8; color: var(--ink); }
+.kw-block { margin-top: 16rpx; }
+.kw-title { display: block; font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 6rpx; }
+.kw-row { display: flex; align-items: baseline; gap: 14rpx; padding: 8rpx 0; border-bottom: 2rpx dotted var(--rule); }
+.kw-row:last-child { border-bottom: none; }
+.kw-word { flex-shrink: 0; font-family: var(--font-mono); font-size: 24rpx; font-weight: 700; color: var(--accent-word); }
+.kw-mean { font-size: 24rpx; color: var(--ink-2); line-height: 1.55; }
 
 /* 文章解析 */
 .art-meta { font-family: var(--font-mono); font-size: 21rpx; color: var(--ink-3); margin-bottom: 6rpx; }
+.art-zh-toggle { margin-top: 14rpx; font-family: var(--font-mono); font-size: 22rpx; color: var(--accent-word); padding: 8rpx 2rpx; }
+.art-zh { margin-top: 10rpx; padding: 16rpx 18rpx; border-radius: 8rpx; background: #fffefb; border: 2rpx solid var(--rule); font-size: 26rpx; line-height: 1.85; color: var(--ink-2); }
 
 /* 主操作 */
 .btn-primary { margin: 28rpx 0 0; width: 100%; height: 88rpx; line-height: 88rpx; background: var(--accent-word); color: #fff; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; }
