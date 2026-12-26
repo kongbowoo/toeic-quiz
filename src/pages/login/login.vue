@@ -1,5 +1,4 @@
 <script setup>
-// #ifdef H5
 import { ref } from 'vue';
 import { register, signIn } from '../../common/cloud.js';
 import { pullAndApply, hasGuestProgress, importGuestProgress } from '../../common/sync.js';
@@ -58,11 +57,9 @@ async function submit() {
     busy.value = false;
   }
 }
-// #endif
 </script>
 
 <template>
-<!-- #ifdef H5 -->
   <view class="page">
     <view class="nav-back" @tap="goBack">← 返回</view>
     <view class="head">
@@ -92,15 +89,6 @@ async function submit() {
       <text class="hint">进度保存在云端，换设备登录后会自动拉取；未登录时可正常离线使用。</text>
     </view>
   </view>
-<!-- #endif -->
-<!-- #ifndef H5 -->
-  <view class="page">
-    <view class="head">
-      <view class="head-title">进度保存在本机</view>
-      <view class="head-sub">小程序端暂不支持跨设备同步，答题记录会保存在当前设备中。</view>
-    </view>
-  </view>
-<!-- #endif -->
 </template>
 
 <style scoped>
@@ -125,12 +113,10 @@ async function submit() {
 .hint { display: block; margin-top: 24rpx; font-size: 24rpx; color: var(--ink-3); line-height: 1.7; }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .tab:not(.active):hover { color: var(--ink); }
   .input:hover { border-color: var(--rule-strong); }
   .btn-primary:hover:not([disabled]) { background: #17357a; }
 }
 .tab:focus-visible, .input:focus-visible, .btn-primary:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 </style>

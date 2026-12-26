@@ -17,7 +17,6 @@ let timer = null;
 let deadline = 0;
 let examSeed = null;
 
-// #ifdef H5
 // 作答状态同步到地址栏：本地存储被清理时刷新仍可恢复整场考试
 function syncUrl() {
   if (typeof window === 'undefined' || !window.history || !engine.value) return;
@@ -44,7 +43,6 @@ function clearUrlState() {
     window.history.replaceState(null, '', url.toString());
   } catch { /* ignore */ }
 }
-// #endif
 
 // state 用 ref 持有引擎快照；每次操作后整体替换引用，确保 Vue 响应式更新
 const state = ref(null);
@@ -163,9 +161,7 @@ function enterExam() {
   }
   stage.value = 'exam';
   engine.value.persist({ deadline });
-  // #ifdef H5
   syncUrl();
-  // #endif
   timer = setInterval(tick, 1000);
   tick(); // 已超时则立即交卷
 }
@@ -218,38 +214,28 @@ function select(i) {
   if (!engine.value) return;
   engine.value.answer(state.value.current, i);
   refreshState();
-  // #ifdef H5
   syncUrl();
-  // #endif
 }
 function goTo(i) {
   engine.value?.goTo(i); refreshState();
-  // #ifdef H5
   syncUrl();
-  // #endif
 }
 function prev() {
   if (engine.value) {
     engine.value.goTo(state.value.current - 1); refreshState();
-    // #ifdef H5
     syncUrl();
-    // #endif
   }
 }
 function next() {
   if (engine.value) {
     engine.value.goTo(state.value.current + 1); refreshState();
-    // #ifdef H5
     syncUrl();
-    // #endif
   }
 }
 function toggleFlag() {
   if (engine.value) {
     engine.value.toggleFlag(state.value.current); refreshState();
-    // #ifdef H5
     syncUrl();
-    // #endif
   }
 }
 
@@ -259,9 +245,7 @@ function submitExam() {
   const duration = EXAM_SECONDS - secondsLeft.value;
   result.value = engine.value.submit(duration, { deadline });
   stage.value = 'result';
-  // #ifdef H5
   syncUrl();
-  // #endif
 }
 function confirmSubmit() {
   uni.showModal({
@@ -278,9 +262,7 @@ function resetExam() {
   result.value = null;
   examSeed = null;
   stage.value = 'setup';
-  // #ifdef H5
   clearUrlState();
-  // #endif
 }
 function leaveExam() {
   if (engine.value && !engine.value.state.submitted) {
@@ -317,9 +299,7 @@ onUnload(() => clearTimer());
   <view class="page">
     <!-- 入口 -->
     <view v-if="stage === 'setup'">
-      <!-- #ifdef H5 -->
       <view class="nav-back" @tap="goBack">← 返回</view>
-      <!-- #endif -->
       <view class="head">
         <view class="head-title">{{ paperId ? paperTitle : '随机模考' }}</view>
         <view class="head-sub">{{ paperId ? '本卷 100 题，全真模拟考试节奏' : '系统随机抽取 100 题，全真模拟考试节奏' }}</view>
@@ -518,7 +498,6 @@ export default {
 }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .option:hover { border-color: var(--rule-strong); }
   .option.selected:hover { background: #eef2fb; }
@@ -529,7 +508,6 @@ export default {
   .leave-link:hover { color: var(--ink); }
 }
 .option:focus-visible, .sheet-item:focus-visible, .submit-link:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible, .leave-link:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 
 /* PC 宽屏：保持舒适阅读宽度 */
 @media (min-width: 768px) {

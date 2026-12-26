@@ -157,7 +157,6 @@ function toggleCurve(id) {
 }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .paper-card:hover { border-color: var(--rule-strong); }
   .btn-primary:hover { background: #17357a; }
@@ -165,7 +164,6 @@ function toggleCurve(id) {
   .btn-link:hover { background: rgba(29, 63, 143, 0.08); }
 }
 .paper-card:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible, .btn-link:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 
 /* PC 宽屏：三列并排，避免单列被拉宽 */
 @media (min-width: 768px) {

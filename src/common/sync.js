@@ -1,4 +1,3 @@
-// #ifdef H5
 import { currentUser, pullProgress, pushProgress } from './cloud.js';
 import { STATE_KEYS, equal, mergeState } from './sync-merge.js';
 const namespace = (uid,key) => uid ? 'toeic.account.'+uid+'.'+key : key;
@@ -102,4 +101,3 @@ export function importGuestProgress(){
     markLocalChange(key);
   }
 }
-// #endif

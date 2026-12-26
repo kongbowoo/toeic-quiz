@@ -1,4 +1,3 @@
-// #ifdef H5
 import { API_BASE, PUBLISHABLE_KEY, SESSION_KEY, TABLE } from './cloud-config.js';
 
 function loadSession() {
@@ -68,4 +67,3 @@ export async function pushProgress(uid,key,payload,revision) {
     return Array.isArray(rows) && rows.length===1;
   } catch(e) {if(e.status===409) return false; throw e;}
 }
-// #endif

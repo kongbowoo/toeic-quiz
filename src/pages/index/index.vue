@@ -7,7 +7,6 @@ import { getDashboard } from '../../common/stats.js';
 const store = getStore();
 const dash = ref({ totalAnswered: 0, accuracy: 0, mastery: { 5: 0, 6: 0, 7: 0 }, paperDone: 0, wrongCount: 0, bestScores: {} });
 
-// #ifdef H5
 import { currentUser, signOut } from '../../common/cloud.js';
 import { pullAndApply } from '../../common/sync.js';
 const user = ref(null);
@@ -24,11 +23,9 @@ function doLogout() {
     } },
   });
 }
-// #endif
 
 async function refresh() {
   dash.value = getDashboard(store);
-  // #ifdef H5
   user.value = currentUser();
   if (user.value) {
     try {
@@ -38,7 +35,6 @@ async function refresh() {
       dash.value = getDashboard(store);
     } catch { syncStatus.value = '同步待重试'; }
   }
-  // #endif
 }
 onShow(refresh);
 
@@ -58,7 +54,6 @@ function go(page) {
       <view class="hero-sub">Part 5 / 6 / 7 系统练习 · 稳步提分</view>
     </view>
 
-    <!-- #ifdef H5 -->
     <view class="user-bar" v-if="user">
       <view class="user-info">
         <text class="user-avatar">{{ (user.username || 'U').slice(0, 1).toUpperCase() }}</text>
@@ -71,7 +66,6 @@ function go(page) {
       <text class="login-text">登录以跨设备同步学习进度</text>
       <text class="login-arrow">去登录 →</text>
     </view>
-    <!-- #endif -->
 
     <view class="stats-grid">
       <view class="stat-card blue">
@@ -217,14 +211,12 @@ function go(page) {
 }
 
 /* H5 交互态 */
-/* #ifdef H5 */
 @media (hover: hover) {
   .entry-card:hover { border-color: var(--rule-strong); }
   .login-bar:hover { border-color: var(--accent-word); }
   .logout:hover { color: var(--ink); }
 }
 .entry-card:focus-visible, .login-bar:focus-visible, .logout:focus-visible { outline: 2px solid var(--accent-word); outline-offset: 2px; }
-/* #endif */
 
 /* PC 宽屏：统计与入口四列 */
 @media (min-width: 768px) {
