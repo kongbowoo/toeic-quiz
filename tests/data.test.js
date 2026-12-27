@@ -154,6 +154,7 @@ test('题干与选项文本质量：空格齐全、无重复选项、无页面�
     // 题干不应残留题号、LaTeX 转义、页面说明或全角标点
     assert.doesNotMatch(q.question, /^\s*\d{2,3}\.\s/, `题干残留题号: ${q.id}`);
     assert.doesNotMatch(q.question, /\\_|\$\\_/, `题干残留 LaTeX: ${q.id}`);
+    assert.doesNotMatch(q.question, /[А-Яа-я〓]|\$\\[a-zA-Z]+/, `题干含 OCR 乱码: ${q.id}`);
     assert.doesNotMatch(q.question, LEAK, `题干混入页面说明: ${q.id}`);
     assert.doesNotMatch(q.question, FW, `题干含全角标点: ${q.id}`);
     assert.doesNotMatch(q.question, /\s{2,}/, `题干含多余空格: ${q.id}`);
