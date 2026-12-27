@@ -91,6 +91,7 @@ tests/                # 单元测试
 - 题库来自腾讯 ima 知识库「大学英语学习3 / 托业【TOEIC】」中的《全新全真题库》三～八与《新托业全真题库》ACTUAL TEST 1～4，共 **1000 道阅读真题**（Part 5 300 题 / Part 6 160 题 / Part 7 540 题）与 **190 篇短文**，每题均带答案与解析。全库按「题干 + 选项」指纹去重，零重复；5 套完整试卷取自《全新全真题库》四～八（含最新第八册），按真题蓝图（Part 5 30 题 / Part 6 16 题 / Part 7 54 题）组卷，彼此零重复。
 - 上述资料为出版全真/实战模拟试题，**非 ETS 官方历年真题**；个别 PDF 存在 OCR 识别噪声，已做文本清洗与定点校对。4 道短信截图题因原始 PDF 未提取出图片文字，已用《全新全真题库一》同型题组补位。如需扩充，编辑 `src/common/data.js`。
 - 2026-12 对题干与选项做了一轮逐题校对（共涉及 89 道题干、108 道选项，答案与题目 ID 均未改动）：补回 Part 5 丢失的 56 处空格占位（`全新全真题库四` 1 题、`新托业全真题库 1` 2 题写成 LaTeX 转义、`新托业全真题库 3` 23 题、`新托业全真题库 4` 全部 30 题）；裁掉选项尾部混入的下一页说明、页码与分数表；修复 2 道重复选项题（`GB7-127` 的 C 改为 `theirs`，`GB3-160` 的 D 换成与短文不符的干扰项）与 1 道题干残留题号；修正 XDF 卷的断词连字符、粘连词、全角标点与少量拼写错误；并同步清理 202 条解析、58 篇短文中的页眉噪声。`tests/data.test.js` 已加入对应回归测试。
+- 2026-12-27 对 190 篇 Part 6/7 短文逐篇校对（131 篇有修订，题目 ID、答案与选项均未改动）：按词典分词补回丢失的词间空格（如 `foreveryone → for everyone`、`notavailable → not available`、`you'llfind → you'll find`、`KacperBukowski` 等专名保持完整），修复时间/邮箱/URL 粘连（`9'21 → 9:21`、`2 00 p.m. → 2:00 p.m.`、`p.m.on → p.m. on`、`comFrom: → com From:`），清理 `$\blackdiamond$`、`$\bullet$`、`〓` 等 LaTeX 与 OCR 乱码及西里尔误识（`Techних → Technic`），并逐篇修正拼写与语义错字（`execu- tive → executive`、`pleased innocent → pleaded innocent`、`IMPORANT → IMPORTANT`、`biases → bicycles`、`denoted → donated`、`spikesman → spokesman`、`ElectroFone`、`deLacour` 等）。受影响的句子译文与短文译文已同步重译，`tests/data.test.js` 已加入短文质量回归测试。
 - 单词数据取自「印帐多益单字资料集」（CC BY-SA 4.0），经繁简转换、筛选与分类整理，仅用于学习用途。原始数据源：https://zifu-digital.web.app/articles/toeic-word-list
 
 ## 题库扩容与 ID 稳定性

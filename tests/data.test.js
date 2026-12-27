@@ -175,3 +175,23 @@ test('题干与选项文本质量：空格齐全、无重复选项、无页面�
     assert.doesNotMatch(p.text, FW, `短文含全角标点: ${p.id}`);
   }
 });
+
+test('短文文本质量：无 OCR 乱码、LaTeX 残留、断词与全角标点', () => {
+  for (const p of PASSAGES) {
+    assert.doesNotMatch(p.text, /[〓А-Яа-я]/, `短文含 OCR 乱码: ${p.id}`);
+    assert.doesNotMatch(p.text, /\$\\[a-zA-Z]+|\\_/, `短文含 LaTeX 残留: ${p.id}`);
+    assert.doesNotMatch(p.text, /[，；：！？（）]/, `短文含全角标点: ${p.id}`);
+    assert.doesNotMatch(p.text, /\s{2,}/, `短文含多余空格: ${p.id}`);
+    assert.doesNotMatch(p.text, /[a-z]- [a-z]/, `短文含断词空格: ${p.id}`);
+    assert.doesNotMatch(p.text, /[ap]\.m\.(?=[A-Za-z])/i, `短文时间后缺空格: ${p.id}`);
+  }
+  // Part6 每篇短文的空格标记数应与对应题目数一致
+  const p6ByPass = new Map();
+  for (const q of QUESTION_BANK[6]) {
+    p6ByPass.set(q.passageId, (p6ByPass.get(q.passageId) || 0) + 1);
+  }
+  for (const p of PASSAGES.filter(x => x.part === 6)) {
+    const blanks = (p.text.match(/\(\d+\)\s*_{2,}/g) || []).length;
+    assert.equal(blanks, p6ByPass.get(p.id) || 0, `Part6 短文空格数与题数不符: ${p.id}`);
+  }
+});
