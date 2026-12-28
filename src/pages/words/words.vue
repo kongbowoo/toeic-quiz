@@ -47,55 +47,69 @@ function syncWordsUrl() {
   } catch { /* ignore */ }
 }
 
+// 按分类保存记忆位置与考核作答：切分类、返回列表后仍可接上，不互相覆盖
+function normalizeWordsSession(s) {
+  const out = {
+    mode: ['list', 'study', 'quiz'].includes(s?.mode) ? s.mode : 'list',
+    activeCategory: s?.activeCategory || s?.categoryId || null,
+    activeName: s?.activeName || s?.categoryName || '',
+    study: (s?.study && typeof s.study === 'object' && !Array.isArray(s.study)) ? { ...s.study } : {},
+    quizzes: (s?.quizzes && typeof s.quizzes === 'object' && !Array.isArray(s.quizzes)) ? { ...s.quizzes } : {},
+  };
+  // 兼容旧的单分类会话格式
+  if (s?.categoryId && s.mode === 'study') {
+    out.study[s.categoryId] = { index: s.index, revealed: s.revealed === true };
+  } else if (s?.categoryId && s.mode === 'quiz' && Array.isArray(s.quiz)) {
+    out.quizzes[s.categoryId] = { seed: s.seed, quiz: s.quiz, answers: s.answers, result: s.result || null };
+  }
+  return out;
+}
+
 function saveWordsSession() {
-  if (mode.value === 'list') {
-    store.clearSession(SESSION);
-  } else if (mode.value === 'study') {
-    store.setSession(SESSION, {
-      mode: 'study',
-      categoryId: activeCategory.value,
-      categoryName: activeName.value,
-      index: index.value,
-      revealed: revealed.value,
-    });
-  } else if (mode.value === 'quiz') {
-    store.setSession(SESSION, {
-      mode: 'quiz',
-      categoryId: activeCategory.value,
-      categoryName: activeName.value,
+  const s = normalizeWordsSession(store.getSession(SESSION));
+  s.mode = mode.value;
+  s.activeCategory = activeCategory.value;
+  s.activeName = activeName.value;
+  if (mode.value === 'study' && activeCategory.value) {
+    s.study[activeCategory.value] = { index: index.value, revealed: revealed.value };
+  }
+  if (mode.value === 'quiz' && activeCategory.value && quiz.value.length) {
+    s.quizzes[activeCategory.value] = {
       seed: quizSeed.value,
       quiz: quiz.value,
       answers: answers.value,
       result: quizResult.value,
-    });
+    };
   }
+  store.setSession(SESSION, s);
   syncWordsUrl();
 }
 
 function applyWordsSession(s) {
-  if (!s || !s.mode) return false;
-  const cat = getCategories().find(c => c.id === s.categoryId);
+  const norm = normalizeWordsSession(s);
+  if (norm.mode === 'list') return false;
+  const cat = getCategories().find(c => c.id === norm.activeCategory);
   if (!cat) return false;
-  if (s.mode === 'study') {
-    const list = getWords(s.categoryId);
-    if (!list.length) return false;
-    activeCategory.value = s.categoryId;
-    activeName.value = s.categoryName || cat.name;
+  activeCategory.value = cat.id;
+  activeName.value = norm.activeName || cat.name;
+  if (norm.mode === 'study') {
+    const list = getWords(cat.id);
+    const st = norm.study[cat.id];
+    if (!list.length || !st) return false;
     words.value = list;
-    const idx = Number(s.index);
+    const idx = Number(st.index);
     index.value = Number.isInteger(idx) ? Math.max(0, Math.min(idx, list.length - 1)) : 0;
-    revealed.value = s.revealed === true;
+    revealed.value = st.revealed === true;
     mode.value = 'study';
     return true;
   }
-  if (s.mode === 'quiz') {
-    if (!Array.isArray(s.quiz) || !s.quiz.length) return false;
-    activeCategory.value = s.categoryId;
-    activeName.value = s.categoryName || cat.name;
-    quiz.value = s.quiz;
-    answers.value = Array.isArray(s.answers) && s.answers.length === s.quiz.length ? s.answers.slice() : s.quiz.map(() => null);
-    quizResult.value = s.result || null;
-    quizSeed.value = Number.isInteger(s.seed) ? s.seed : 0;
+  if (norm.mode === 'quiz') {
+    const q = norm.quizzes[cat.id];
+    if (!q || !Array.isArray(q.quiz) || !q.quiz.length) return false;
+    quiz.value = q.quiz;
+    answers.value = Array.isArray(q.answers) && q.answers.length === q.quiz.length ? q.answers.slice() : q.quiz.map(() => null);
+    quizResult.value = q.result || null;
+    quizSeed.value = Number.isInteger(q.seed) ? q.seed : 0;
     mode.value = 'quiz';
     return true;
   }
@@ -207,11 +221,14 @@ function statusOf(id) {
 function startStudy(id) {
   const cat = categories.value.find(c => c.id === id);
   if (!cat) return;
+  const s = normalizeWordsSession(store.getSession(SESSION));
+  const st = s.study[id];
   activeCategory.value = id;
   activeName.value = cat.name;
   words.value = getWords(id);
-  index.value = 0;
-  revealed.value = false;
+  const idx = Number(st?.index);
+  index.value = Number.isInteger(idx) ? Math.max(0, Math.min(idx, words.value.length - 1)) : 0;
+  revealed.value = st?.revealed === true;
   mode.value = 'study';
   saveWordsSession();
   toTop();
@@ -235,15 +252,26 @@ function mark(status) {
   }
 }
 
-function startQuiz(id) {
+function startQuiz(id, fresh = false) {
   const cat = categories.value.find(c => c.id === id);
   if (!cat) return;
+  const s = normalizeWordsSession(store.getSession(SESSION));
+  const prev = fresh ? null : s.quizzes[id];
   activeCategory.value = id;
   activeName.value = cat.name;
-  quizSeed.value = Date.now() % 100000;
-  quiz.value = buildQuiz(id, quizSeed.value);
-  answers.value = quiz.value.map(() => null);
-  quizResult.value = null;
+  if (prev && !prev.result && Array.isArray(prev.quiz) && prev.quiz.length && Number.isInteger(prev.seed)) {
+    // 未提交的同分类考核：恢复题目与已作答选项
+    quiz.value = prev.quiz;
+    quizSeed.value = prev.seed;
+    answers.value = Array.isArray(prev.answers) && prev.answers.length === prev.quiz.length
+      ? prev.answers.slice() : prev.quiz.map(() => null);
+    quizResult.value = null;
+  } else {
+    quizSeed.value = Date.now() % 100000;
+    quiz.value = buildQuiz(id, quizSeed.value);
+    answers.value = quiz.value.map(() => null);
+    quizResult.value = null;
+  }
   mode.value = 'quiz';
   saveWordsSession();
   toTop();
@@ -413,7 +441,7 @@ function backToList() {
           <view class="review-empty" v-if="quizResult.correct === quizResult.total">全部答对，保持住！</view>
         </view>
         <view class="quiz-btns">
-          <button class="btn-primary" @tap="startQuiz(activeCategory)">再测一次</button>
+          <button class="btn-primary" @tap="startQuiz(activeCategory, true)">再测一次</button>
           <button class="btn-ghost" @tap="backToList">返回分类</button>
         </view>
       </view>

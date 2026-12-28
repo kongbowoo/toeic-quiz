@@ -6,6 +6,8 @@ const KEYS = {
   records: 'toeic.records',
   wrong: 'toeic.wrong',
   history: 'toeic.history',
+  // 专项练习逐题作答状态：按题目 ID 保留，切换 Part / 刷新 / 错题重做都不丢
+  practiceAnswers: 'toeic.progress.answers',
   // 单词功能独立存储，不影响原有答题记录与学习进度
   words: 'toeic.words',
   wordsQuiz: 'toeic.words.quiz',
@@ -75,6 +77,8 @@ export function createStore(injected = null, onChange = null) {
       write(KEYS.history, all);
       return all.length;
     },
+    getPracticeAnswers() { return read(KEYS.practiceAnswers, {}); },
+    setPracticeAnswers(answers) { write(KEYS.practiceAnswers, answers); },
     getWordProgress() { return read(KEYS.words, {}); },
     setWordStatus(id, status) {
       const all = this.getWordProgress();

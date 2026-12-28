@@ -6,6 +6,10 @@ import { buildPractice, getPassageById, getQuestionById } from '../../common/exa
 import { explainQuestion } from '../../common/explain.js';
 import { getToken } from '../../common/cloud.js';
 import { pullAndApply } from '../../common/sync.js';
+import {
+  normalizeAnswers, isAnswered, questionView, partStats,
+  resumeIndex, putAnswer, clearAnswer,
+} from '../../common/practice-state.js';
 
 const store = getStore();
 const SESSION = 'practice';
@@ -16,9 +20,12 @@ const chosen = ref(null);
 const answered = ref(false);
 const correctCount = ref(0);
 const redoMode = ref(false);
+const redoId = ref(null);
+const answers = ref({});
 let touched = false;
 
 const LEVELS = ['A', 'B', 'C', 'D'];
+const stats = computed(() => partStats(questions.value, answers.value));
 
 // 把作答状态同步到地址栏：即使本地存储被清理，刷新后也能从 URL 恢复
 function syncUrl() {
@@ -37,9 +44,18 @@ function syncUrl() {
   } catch { /* ignore */ }
 }
 
-function saveProgress() {
-  if (!questions.value.length) return;
+// 会话记录当前位置与各 Part 停留点；逐题作答结果单独存 answers.value，切 Part 不覆盖
+function saveSession() {
+  const s = store.getSession(SESSION) || {};
+  const parts = (s.parts && typeof s.parts === 'object' && !Array.isArray(s.parts)) ? { ...s.parts } : {};
+  if (!redoMode.value) {
+    parts[part.value] = {
+      index: index.value,
+      chosen: answered.value ? null : chosen.value,
+    };
+  }
   store.setSession(SESSION, {
+    ...s,
     mode: redoMode.value ? 'redo' : 'part',
     part: part.value,
     questionIds: questions.value.map(q => q.id),
@@ -47,91 +63,129 @@ function saveProgress() {
     chosen: chosen.value,
     answered: answered.value,
     correctCount: correctCount.value,
+    parts,
+    redoId: redoMode.value ? redoId.value : null,
   });
+}
+
+function saveProgress() {
+  if (!questions.value.length) return;
+  saveSession();
   syncUrl();
 }
 
-function restoreProgress() {
-  const s = store.getSession(SESSION);
-  if (!s || !Array.isArray(s.questionIds)) return false;
-  if (s.questionIds.length !== questions.value.length || s.questionIds.some((id, i) => id !== questions.value[i].id)) return false;
-  if ((s.mode === 'redo') !== redoMode.value) return false;
-  index.value = Number.isInteger(s.index) ? Math.max(0, Math.min(s.index, questions.value.length - 1)) : 0;
-  chosen.value = Number.isInteger(s.chosen) ? s.chosen : null;
-  answered.value = s.answered === true;
-  correctCount.value = Number.isInteger(s.correctCount) ? s.correctCount : 0;
-  return true;
+// 按逐题作答表刷新当前题视图与统计
+function applyCurrent() {
+  const q = questions.value[index.value];
+  if (!q) { chosen.value = null; answered.value = false; return; }
+  const v = questionView(q, answers.value);
+  chosen.value = v.chosen;
+  answered.value = v.answered;
+  correctCount.value = partStats(questions.value, answers.value).correct;
 }
 
-function restoreFromUrl(options) {
-  if (!options || options.i === undefined) return false;
+function restorePartView(p, draftIndex = null, draftChosen = null) {
+  answers.value = normalizeAnswers(store.getPracticeAnswers());
+  part.value = p;
+  redoMode.value = false;
+  redoId.value = null;
+  questions.value = buildPractice(p);
+  const s = store.getSession(SESSION);
+  const savedPart = s && s.parts ? s.parts[p] : null;
+  const preferred = draftIndex !== null ? draftIndex : savedPart?.index;
+  index.value = resumeIndex(questions.value, answers.value, preferred);
+  applyCurrent();
+  if (!answered.value && index.value === preferred) {
+    if (Number.isInteger(draftChosen) && draftChosen >= 0 && draftChosen <= 3) chosen.value = draftChosen;
+    else if (savedPart && Number.isInteger(savedPart.chosen) && savedPart.chosen >= 0 && savedPart.chosen <= 3) chosen.value = savedPart.chosen;
+  }
+}
+
+function parseUrl(options) {
+  if (!options) return { i: null, c: null, a: false };
   const i = Number(options.i);
-  if (!Number.isInteger(i) || i < 0 || i >= questions.value.length) return false;
   const rawC = options.c;
   const c = rawC === '' || rawC === undefined || rawC === null ? null : Number(rawC);
-  if (c !== null && (!Number.isInteger(c) || c < 0 || c > 3)) return false;
-  const a = options.a === '1' || options.a === 1 || options.a === true;
-  const n = Number(options.n);
-  index.value = i;
-  chosen.value = c;
-  answered.value = a && c !== null;
-  correctCount.value = Number.isInteger(n) && n >= 0 ? n : 0;
+  return {
+    i: Number.isInteger(i) && i >= 0 ? i : null,
+    c: Number.isInteger(c) && c >= 0 && c <= 3 ? c : null,
+    a: options.a === '1' || options.a === 1 || options.a === true,
+  };
+}
+
+// URL 兜底：仅在逐题作答表缺失该题结果时补写，已作答状态以本地/云端为准
+function applyUrlAnswer(url, targetIndex) {
+  if (targetIndex === null || targetIndex >= questions.value.length) return false;
+  const q = questions.value[targetIndex];
+  if (isAnswered(answers.value[q.id])) return false;
+  if (!url.a || url.c === null) return false;
+  answers.value = putAnswer(answers.value, q.id, url.c, url.c === q.answer);
+  store.setPracticeAnswers(answers.value);
   return true;
 }
 
-function restore(options) {
-  if (restoreProgress()) {
-    syncUrl();
-    return true;
-  }
-  if (restoreFromUrl(options)) {
-    saveProgress();
-    return true;
-  }
-  return false;
-}
-
-function enterRedo(id, fresh) {
+// 错题重做：只清除该题旧作答，其余题目与各 Part 进度原样保留
+function enterRedo(id) {
   const q = getQuestionById(id);
   if (!q) return false;
+  const s = store.getSession(SESSION) || {};
+  answers.value = normalizeAnswers(store.getPracticeAnswers());
+  if (isAnswered(answers.value[id])) {
+    answers.value = clearAnswer(answers.value, id);
+    store.setPracticeAnswers(answers.value);
+  }
   redoMode.value = true;
+  redoId.value = id;
   part.value = q.part;
   questions.value = [q];
   index.value = 0;
   chosen.value = null;
   answered.value = false;
   correctCount.value = 0;
-  if (fresh) store.clearSession(SESSION);
+  if (s.mode !== 'redo' && [5, 6, 7].includes(s.part)) s.returnPart = s.part;
+  saveSession();
   return true;
 }
 
+function sessionMatches(list) {
+  const s = store.getSession(SESSION);
+  return !!(s && Array.isArray(s.questionIds) && s.questionIds.length === list.length
+    && s.questionIds.every((id, i) => id === list[i].id));
+}
+
 onLoad((options) => {
-  if (options && options.id) {
-    // 错题重做：单题模式（H5 刷新时从 URL 恢复进度）
-    if (enterRedo(options.id, false)) {
-      restore(options);
-      return;
-    }
-  }
   const saved = store.getSession(SESSION);
   const urlPart = options && options.part ? Number(options.part) : null;
+  const url = parseUrl(options);
+
+  if (options && options.id && enterRedo(options.id)) {
+    applyUrlAnswer(url, 0);
+    applyCurrent();
+    saveProgress();
+    return;
+  }
+  if (saved && saved.mode === 'redo' && saved.redoId && enterRedo(saved.redoId)) {
+    applyUrlAnswer(url, 0);
+    applyCurrent();
+    saveProgress();
+    return;
+  }
+
   // 首页入口不带 part：沿用上次练习的 Part，保证刷新后接着做
   const preferred = urlPart || (saved && saved.mode === 'part' ? saved.part : 5);
-  part.value = [5, 6, 7].includes(preferred) ? preferred : 5;
-  questions.value = buildPractice(part.value);
-  if (restore(options)) return;
+  const p = [5, 6, 7].includes(preferred) ? preferred : 5;
+  restorePartView(p, sessionMatches(buildPractice(p)) ? null : url.i, url.c);
+  if (applyUrlAnswer(url, index.value)) applyCurrent();
+  saveProgress();
+
   if (getToken()) {
     // 本地无进度但已登录：拉取云端进度后再恢复（直接打开练习页也能接上）
     pullAndApply().then(() => {
       if (touched || redoMode.value) return;
       const s = store.getSession(SESSION);
-      if (s && s.mode === 'part' && !urlPart && [5, 6, 7].includes(s.part) && s.part !== part.value) {
-        part.value = s.part;
-        questions.value = buildPractice(part.value);
-      }
-      if (restoreProgress()) {
-        syncUrl();
-      }
+      const cloudPart = s && s.mode === 'part' && !urlPart && [5, 6, 7].includes(s.part) ? s.part : p;
+      restorePartView(cloudPart);
+      saveProgress();
     }).catch(() => {});
   }
 });
@@ -140,9 +194,8 @@ onLoad((options) => {
 onShow(() => {
   const pending = store.takePendingRedo();
   if (!pending || redoMode.value) return;
-  if (enterRedo(pending, true)) {
-    saveProgress();
-  }
+  enterRedo(pending);
+  saveProgress();
 });
 
 const current = computed(() => questions.value[index.value]);
@@ -168,31 +221,47 @@ function submit() {
   touched = true;
   const q = current.value;
   const correct = chosen.value === q.answer;
-  if (correct) correctCount.value++;
-  else if (!store.getWrongIds().includes(q.id)) store.toggleWrong(q.id);
+  answers.value = putAnswer(answers.value, q.id, chosen.value, correct);
+  store.setPracticeAnswers(answers.value);
+  if (!correct && !store.getWrongIds().includes(q.id)) store.toggleWrong(q.id);
   store.addRecords([{ questionId: q.id, correct, chosen: chosen.value, ts: Date.now() }]);
   answered.value = true;
+  correctCount.value = partStats(questions.value, answers.value).correct;
+  saveProgress();
+}
+function goTo(i) {
+  if (i < 0 || i >= questions.value.length) return;
+  touched = true;
+  index.value = i;
+  applyCurrent();
   saveProgress();
 }
 function next() {
   touched = true;
   if (index.value + 1 >= questions.value.length) {
     if (redoMode.value) {
-      store.clearSession(SESSION);
+      const s = store.getSession(SESSION);
+      const backPart = s && [5, 6, 7].includes(s.returnPart) ? s.returnPart : (questions.value[0]?.part || 5);
+      restorePartView(backPart);
+      saveProgress();
       uni.showToast({ title: '重做完成', icon: 'success' });
       setTimeout(() => uni.switchTab({ url: '/pages/wrong/wrong' }), 800);
     } else {
       uni.showModal({
         title: '练习完成',
-        content: `本组共 ${questions.value.length} 题，答对 ${correctCount.value} 题。是否再来一组？`,
-        confirmText: '继续练习',
+        content: `Part ${part.value} 共 ${stats.value.total} 题，已作答 ${stats.value.answered} 题，答对 ${stats.value.correct} 题。是否重做本 Part？`,
+        confirmText: '重做本 Part',
         cancelText: '返回首页',
         success: (r) => {
           if (r.confirm) {
+            const nextAnswers = { ...answers.value };
+            for (const q of questions.value) nextAnswers[q.id] = { chosen: null, correct: null, ts: Date.now() };
+            answers.value = nextAnswers;
+            store.setPracticeAnswers(answers.value);
             index.value = 0; chosen.value = null; answered.value = false; correctCount.value = 0;
             saveProgress();
           } else {
-            store.clearSession(SESSION);
+            saveProgress();
             uni.switchTab({ url: '/pages/index/index' });
           }
         },
@@ -200,17 +269,13 @@ function next() {
     }
     return;
   }
-  index.value++;
-  chosen.value = null;
-  answered.value = false;
-  saveProgress();
+  goTo(index.value + 1);
 }
 function switchPart(p) {
+  if (p === part.value && !redoMode.value) return;
   touched = true;
-  part.value = p;
-  questions.value = buildPractice(p);
-  index.value = 0; chosen.value = null; answered.value = false; correctCount.value = 0;
-  redoMode.value = false;
+  saveSession();
+  restorePartView(p);
   saveProgress();
 }
 </script>
@@ -308,8 +373,11 @@ function switchPart(p) {
         </view>
       </view>
 
-      <button class="btn-primary" v-if="!answered" :disabled="chosen === null" @tap="submit">提交答案</button>
-      <button class="btn-primary" v-else @tap="next">{{ index + 1 === questions.length ? '完成练习' : '下一题 →' }}</button>
+      <view class="action-row">
+        <button class="btn-ghost" v-if="index > 0" @tap="goTo(index - 1)">← 上一题</button>
+        <button class="btn-primary" v-if="!answered" :disabled="chosen === null" @tap="submit">提交答案</button>
+        <button class="btn-primary" v-else @tap="next">{{ index + 1 === questions.length ? '完成练习' : '下一题 →' }}</button>
+      </view>
     </view>
 
     <view class="side-card" v-if="!redoMode">
@@ -323,8 +391,18 @@ function switchPart(p) {
           @tap="switchPart(p)"
         >Part {{ p }}</button>
       </view>
-      <view class="mini-stat"><text>已作答</text><text class="v">{{ index + 1 }} / {{ questions.length }}</text></view>
-      <view class="mini-stat"><text>答对</text><text class="v green">{{ correctCount }}</text></view>
+      <view class="mini-stat"><text>已作答</text><text class="v">{{ stats.answered }} / {{ stats.total }}</text></view>
+      <view class="mini-stat"><text>答对</text><text class="v green">{{ stats.correct }}</text></view>
+      <view class="sheet-title">题号 · 点选回看</view>
+      <view class="sheet-grid">
+        <view
+          v-for="(q, qi) in questions"
+          :key="q.id"
+          class="sheet-item"
+          :class="{ done: isAnswered(answers[q.id]), current: qi === index }"
+          @tap="goTo(qi)"
+        >{{ qi + 1 }}</view>
+      </view>
     </view>
   </view>
 </template>
@@ -406,8 +484,10 @@ function switchPart(p) {
 .art-zh { margin-top: 10rpx; padding: 16rpx 18rpx; border-radius: 8rpx; background: #fffefb; border: 2rpx solid var(--rule); font-size: 26rpx; line-height: 1.85; color: var(--ink-2); }
 
 /* 主操作 */
-.btn-primary { margin: 28rpx 0 0; width: 100%; height: 88rpx; line-height: 88rpx; background: var(--accent-word); color: #fff; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; }
-.btn-primary::after { border: none; }
+.action-row { display: flex; gap: 14rpx; margin-top: 28rpx; }
+.btn-primary { flex: 1; margin: 0; width: 100%; height: 88rpx; line-height: 88rpx; background: var(--accent-word); color: #fff; font-size: 28rpx; font-weight: 700; border-radius: 12rpx; }
+.btn-ghost { flex: 0 0 auto; margin: 0; padding: 0 24rpx; height: 88rpx; line-height: 88rpx; background: transparent; border: 2rpx solid var(--rule-strong); color: var(--ink-2); font-size: 26rpx; border-radius: 12rpx; }
+.btn-primary::after, .btn-ghost::after { border: none; }
 .btn-primary[disabled] { opacity: 0.45; }
 
 /* 侧栏：纸卡 + 索引下划线标签 */
@@ -421,6 +501,11 @@ function switchPart(p) {
 .mini-stat:last-child { border-bottom: none; padding-bottom: 0; }
 .mini-stat .v { font-family: var(--font-mono); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .mini-stat .v.green { color: var(--ok-green); }
+.sheet-title { font-family: var(--font-mono); font-size: 20rpx; letter-spacing: 0.1em; color: var(--ink-3); margin-top: 18rpx; }
+.sheet-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8rpx; margin-top: 10rpx; }
+.sheet-item { aspect-ratio: 1; display: grid; place-items: center; font-family: var(--font-mono); font-size: 20rpx; border-radius: 6rpx; background: #faf7f0; border: 2rpx solid var(--rule); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sheet-item.done { background: rgba(31, 138, 91, 0.12); border-color: var(--ok-green); color: var(--ok-green); font-weight: 700; }
+.sheet-item.current { outline: 3rpx solid var(--accent-word); outline-offset: 1rpx; }
 
 /* 入场 */
 @media (prefers-reduced-motion: no-preference) {
